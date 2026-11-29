@@ -486,6 +486,17 @@ select.field, input.field { min-height: 44px; width: auto; }
 /* Tonos cálidos después de las 9 p. m. */
 body.warm::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 70; background: rgb(255 150 40 / .07); mix-blend-mode: multiply; }
 
+/* Diagramas al vuelo */
+.dgm { display: grid; gap: .3rem; margin-top: .2rem; white-space: normal; }
+.dgm-title { font-weight: 700; margin-bottom: .2rem; }
+.dgm-node { border: 1.5px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(90deg, var(--g1), var(--g2), var(--g3)) border-box; border-radius: 14px; padding: .55rem .75rem; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .4rem; }
+.dgm-node > span { font: 600 .82rem var(--font-mono); color: var(--muted); padding-top: .1rem; }
+.dgm-node b { display: block; }
+.dgm-node small { display: block; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.dgm-arrow { text-align: center; color: var(--muted); line-height: 1; }
+.dgm.mapa { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .45rem; }
+.dgm.mapa .dgm-title { grid-column: 1 / -1; justify-self: center; background: var(--ink); color: var(--bg); border-radius: 999px; padding: .4rem 1rem; }
+
 /* Examen pasado: tus fallos */
 .past { gap: .55rem; }
 .past .q { font-family: var(--font-title); font-size: 1.1rem; line-height: 1.35; }
@@ -569,6 +580,7 @@ details.all-topics { display: block; }
             <button type="button" data-sugg="resume">Resúmeme</button>
             <button type="button" data-sugg="ejemplo">Otro ejemplo</button>
             <button type="button" data-sugg="quiz">Hazme quiz</button>
+            <button type="button" data-sugg="diagrama">Hazme un diagrama</button>
             <button type="button" data-sugg="truco">Truco para recordar</button>
             <button type="button" data-sugg="imagen">No entendí la imagen</button>
           </div>
@@ -1596,7 +1608,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
   // Busca qué dice el temario sobre una palabra del dibujo.
   const STOP = new Set("esta este estos estas para como cada pero todo toda solo with from each that this into have their more muy".split(" "));
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9ñ+ ]/g, " ").replace(/\s+/g, " ").trim();
-  const hasWord = (text, n) => { const s = " " + norm(text) + " "; return n.length < 5 ? s.includes(" " + n + " ") : s.includes(" " + n); };
+  const hasWord = (text, n) => { const s = normPad(text); return n.length < 5 ? s.includes(" " + n + " ") : s.includes(" " + n); };
   // La clave de una etiqueta: el primer trozo con sentido («1 Pared celular · Cell wall ★» → «pared celular»).
   const keyOf = (label) => label.split("·").map((x) => norm(x).replace(/^[\d\s]+/, "").trim()).find((x) => x.length >= 3 && !/^\d/.test(x)) || "";
   function explainLabel(label, t) {
@@ -2522,6 +2534,7 @@ Responde SOLO con JSON: {"score": número de 0 a ${w.pts} en pasos de 0.5, "ok":
       truco: `Dame un truco corto y divertido (una frase, rima o sigla) para recordar lo más importante de ${name} en el examen. Máximo 3 líneas.`,
       imagen: `No entendí la imagen de ${name}. Descríbemela con palabras sencillas, parte por parte, como si la estuviéramos viendo juntos.`,
     }[kind];
+    if (kind === "diagrama") { if (t) { ctxTopic = t.id; renderCtx(); } return sendTutor(`Hazme un diagrama de ${name}`, { diagram: true }); }
     if (!msg) return;
     if (t) { ctxTopic = t.id; renderCtx(); }
     sendTutor(msg);
@@ -2555,13 +2568,13 @@ TEMARIO:
 ${temario(t, q)}`;
   }
   const TAG = /\s*\[(ENTENDIDO|CASI|TODAVIA_NO)\]\s*$/;
-  const ERR_COPY = { not_granted: "El tutor necesita tu permiso para usar Claude. Puedes darlo desde el menú Permisos de esta página.", sampling_disabled: "El tutor no está disponible en esta cuenta.", rate_limited: "Muchas preguntas seguidas. Espera un momento y vuelve a intentar.", session_expired: "Tu sesión expiró. Vuelve a iniciar sesión en Claude.", refused: "No puedo responder eso. Prueba preguntarlo de otra forma.", image_rejected: "No pude leer esa foto. Prueba con otra más clara.", prompt_too_large: "El mensaje es muy largo. Escríbelo más corto." };
+  const ERR_COPY = { not_granted: "El tutor necesita tu permiso para usar Claude. Puedes darlo desde el menú Permisos de esta página.", sampling_disabled: "El tutor no está disponible en esta cuenta.", rate_limited: "Muchas preguntas seguidas. Espera un momento y vuelve a intentar.", session_expired: "Tu sesión expiró. Vuelve a iniciar sesión en Claude.", refused: "No puedo responder eso. Prueba preguntarlo de otra forma.", image_rejected: "No pude leer esa foto. Prueba con otra más clara.", prompt_too_large: "El mensaje es muy largo. Escríbelo más corto.", invalid_json: "No me salió bien el diagrama. Pídemelo otra vez." };
   /* La conversación vive en la portada (#tutor), como en una app de chat; durante una sesión sale debajo de la tarjeta.
      CHATS[clave] = [{ role, content, show, tag, photo, error, failed }]. El texto de Claude siempre va como texto (textContent). */
   let streaming = null; // { key, el, inline }
   // Modelo del tutor elegido por el estudiante: Claude Fable 5.2. Si no está disponible, Claude responde con otro modelo y se avisa.
   const TUTOR_MODEL = "claude-fable-5-2", TUTOR_NAME = "Claude Fable 5.2";
-  const MODEL_COPY = { fable: ["ok", "✦ Fable 5.2", "Respondió Claude Fable 5.2"], otro: ["", "Modelo de respaldo", "Fable 5.2 no estaba disponible en ese momento; respondió otro modelo de Claude"], rapido: ["", "⚡ Rápido", "Respondió un modelo rápido de Claude: gasta menos uso"], ahorro: ["", "💾 Ahorro · sin IA", "Respuesta armada con el temario de la app: no gasta uso de Claude"] };
+  const MODEL_COPY = { fable: ["ok", "✦ Fable 5.2", "Respondió Claude Fable 5.2"], otro: ["", "Modelo de respaldo", "Fable 5.2 no estaba disponible en ese momento; respondió otro modelo de Claude"], rapido: ["", "⚡ Rápido", "Respondió un modelo rápido de Claude: gasta menos uso"], pedido: ["", "✦ pedido a Fable 5.2", "Se le pidió a Claude Fable 5.2; si no estaba disponible, respondió otro modelo"], ahorro: ["", "💾 Ahorro · sin IA", "Respuesta armada con el temario de la app: no gasta uso de Claude"] };
   const chatKey = () => (ctxTopic && TOPIC[ctxTopic] ? ctxTopic : "_");
   const TAG_COPY = { ENTENDIDO: ["ok", "✓ Lo entendiste"], CASI: ["", "◐ Casi"], TODAVIA_NO: ["", "Todavía no, y está bien"] };
   const STOP_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>`;
@@ -2589,6 +2602,7 @@ ${temario(t, q)}`;
     const body = Object.assign(document.createElement("div"), { className: "tu-body" + (m.error ? " muted" : "") });
     body.textContent = m.content;
     d.append(av, body);
+    if (m.diagram && !m.pending) { body.textContent = ""; body.append(diagramEl(m.diagram)); }
     if (m.actions && m.actions.length && !m.pending) {
       const row = Object.assign(document.createElement("div"), { className: "row-wrap msg-actions" });
       m.actions.forEach((a) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "pill", textContent: a.label, disabled: !!a.done }); b.addEventListener("click", () => { if (a.once) a.done = true; a.run(); }); row.append(b); });
@@ -2655,10 +2669,15 @@ ${temario(t, q)}`;
   const STOP2 = new Set("esta este estos estas para como cada pero todo toda todos todas solo muy sobre entre hasta desde donde cuando porque tiene tienen parte otra otro otros otras hacia hacen hace puede pueden cual cuales quien quienes sirve dime explica explicame entiendo entender pregunta respuesta favor gracias tambien siempre nunca algo esto eso aqui alla with from each that this into have their more what which where when does about there these those".split(" "));
   const keywords = (s, max = 8) => [...new Set(norm(s).split(" ").filter((w) => w.length >= 5 && !STOP2.has(w)))].slice(0, max);
   const stemOf = (w) => w.slice(0, Math.max(4, w.length - 2));
-  const hasStem = (text, w) => (" " + norm(text) + " ").includes(" " + stemOf(w));
+  // Rendimiento: el texto normalizado se calcula una vez y se reutiliza (antes «Examen pasado» tardaba ~1 s en abrir).
+  const NORM_CACHE = new Map();
+  const normPad = (s) => { let r = NORM_CACHE.get(s); if (r === undefined) { r = " " + norm(s) + " "; if (NORM_CACHE.size < 6000) NORM_CACHE.set(s, r); } return r; };
+  const hasStem = (text, w) => normPad(text).includes(" " + stemOf(w));
+  const TOPIC_TXT = new WeakMap();
   function topicScore(x, kws) {
-    const txt = [x.es, x.en, ...x.sum.flat(), ...x.items.map((i) => `${i[1]} ${i[3]}`)].join(" ");
-    return kws.filter((w) => hasStem(txt, w)).length + kws.filter((w) => hasStem(`${x.es} ${x.en}`, w)).length;
+    let tt = TOPIC_TXT.get(x);
+    if (!tt) { tt = [normPad([x.es, x.en, ...x.sum.flat(), ...x.items.map((i) => `${i[1]} ${i[3]}`)].join(" ")), normPad(`${x.es} ${x.en}`)]; TOPIC_TXT.set(x, tt); }
+    return kws.filter((w) => tt[0].includes(" " + stemOf(w))).length + kws.filter((w) => tt[1].includes(" " + stemOf(w))).length;
   }
   const rankTopics = (q) => { const kws = keywords(q); return kws.length ? TOPICS.filter(topicOn).map((x) => [x, topicScore(x, kws)]).filter((p) => p[1] > 0).sort((a, b) => b[1] - a[1]).map((p) => p[0]) : []; };
   function feynmanCheck(text, t) {
@@ -2724,7 +2743,7 @@ ${temario(t, q)}`;
     else if (r === "guia" && G) renderGuideThread(true);
   }
 
-  async function sendTutor(text) {
+  async function sendTutor(text, o = {}) {
     if (streaming) return;
     const inline = route().name === "sesion";
     const guide = route().name === "guia" && G ? G : null;
@@ -2769,6 +2788,10 @@ ${temario(t, q)}`;
     if (local) {
       // Sin IA: no gasta uso de Claude. Si Claude no está disponible aquí, se dice.
       await new Promise((r) => setTimeout(r, 300));
+      if (o.diagram) {
+        const d = t ? localDiagram(t) : null;
+        return finish(d ? { role: "assistant", content: `Diagrama: ${d.title}`, diagram: d, model: "ahorro" } : { role: "assistant", content: "Abre un tema (o elígelo arriba de la barra) y te hago su diagrama.", model: "ahorro" });
+      }
       const r0 = text ? localReply(text, t, feyStep) : null;
       const r = r0 ? (tutorStyle() === "socratico" ? hintify(r0) : r0) : { content: "En modo 💾 Ahorro no puedo leer fotos. Escríbeme tu pregunta, o cambia el tutor a ⚡ Rápido o ✦ Fable 5.2 para que lea la foto." };
       const note = (!SAMPLE && mode !== "ahorro" ? "\n\n(Claude no está disponible en esta vista: te respondí con el temario, sin gastar uso.)" : "") + (hadPhoto && text ? "\n\n(La foto no se leyó: en modo Ahorro no se usan fotos.)" : "");
@@ -2786,9 +2809,18 @@ ${temario(t, q)}`;
       const opts = { cache: false, signal: ctl.signal, onText: ({ text: x }) => { body.classList.remove("glimmer"); body.textContent = x.replace(/\s*\[[A-Z_]*\]?\s*$/, ""); if (el.isConnected) el.scrollIntoView({ block: "end" }); } };
       if (mode === "fable") opts.model = TUTOR_MODEL; else opts.modelTier = "quick";
       if (img) opts.images = [img];
+      if (o.diagram) {
+        // Claude devuelve datos (no dibujos): la app los dibuja y todo su texto va como texto.
+        body.textContent = "Dibujando tu diagrama…";
+        const raw = await SAMPLE.json(`${rules(t, text)}\n\nTAREA: el estudiante pidió un diagrama para entender: «${text}». Responde SOLO con JSON así: {"title":"título corto","kind":"proceso","nodes":[{"label":"máximo 5 palabras","detail":"una frase sencilla"}]}. Usa "kind":"proceso" si son pasos en orden o "mapa" si son partes o ideas de un tema. De 3 a 6 nodos, en español, usando SOLO el temario.`, { cache: false, signal: ctl.signal, ...(mode === "fable" ? { model: TUTOR_MODEL } : { modelTier: "quick" }) });
+        const d = cleanDiagram(raw);
+        if (!d) throw { code: "invalid_json" };
+        final = { role: "assistant", content: `Diagrama: ${d.title} — ${d.nodes.map((n) => n.label).join(" → ")}`, diagram: d, model: mode === "fable" ? "pedido" : "rapido" };
+      } else {
       const res = await SAMPLE(turns, opts);
       const m = res.text.match(TAG);
       final = { role: "assistant", content: res.text.replace(TAG, ""), tag: m && t ? m[1] : null, model: mode === "fable" ? (res.modelApplied === TUTOR_MODEL ? "fable" : "otro") : "rapido" };
+      }
     } catch (e) {
       user.failed = true;
       const code = e && e.code;
@@ -2990,7 +3022,7 @@ ${temario(t, q)}`;
     } else if (k === "check" && last.pick === null) box.append(btn("No me la sé", "", () => gPick(last, null)));
     else if (k === "fb") {
       box.append(btn("Sigamos →", "primary", gNext));
-      { const it = ITEM[last.id]; box.append(ask("¿Por qué?", `¿Por qué la respuesta a «${it.q[0]}» es «${it.a[0]}»? Explícamelo fácil.`)); }
+      { const it = ITEM[last.id]; box.append(ask("¿Por qué?", `¿Por qué la respuesta a «${it.q[0]}» es «${it.a[0]}»? Explícamelo fácil.`)); if (!last.ok) box.append(btn("🖼 Hazme un diagrama", "gem", () => sendTutor(`Hazme un diagrama para entender «${it.q[0]}» (respuesta: «${it.a[0]}»)`, { diagram: true }))); }
     } else if (k === "ejemplo") {
       box.append(btn("Sigamos →", "primary", gNext));
       box.append(ask("Otro ejemplo", `Dame otro ejemplo de la vida diaria para «${t.es}», distinto a este: «${t.life[0]}».`));
@@ -3178,6 +3210,34 @@ ${temario(t, q)}`;
     document.body.append(o);
     speaking = true;
     TTS.speak(LESSON_AUDIO).catch(() => {}).finally(() => { speaking = false; const x = $(".audio-only"); if (x) x.remove(); });
+  }
+
+  /* ================= Diagramas al vuelo =================
+     Claude solo devuelve datos ({title, kind, nodes}); la app valida y dibuja. Sin IA, se arma con los pasos del tema. */
+  function cleanDiagram(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const nodes = (Array.isArray(raw.nodes) ? raw.nodes : []).map((n) => (n && typeof n === "object" ? { label: str(n.label, 60), detail: str(n.detail, 220) } : null)).filter((n) => n && n.label).slice(0, 7);
+    if (nodes.length < 2) return null;
+    return { title: str(raw.title, 80) || "Diagrama", kind: raw.kind === "mapa" ? "mapa" : "proceso", nodes };
+  }
+  const localDiagram = (t) => ({ title: t.es, kind: "proceso", nodes: t.beats.map((b) => ({ label: b[0].split(" ").slice(0, 6).join(" ") + (b[0].split(" ").length > 6 ? "…" : ""), detail: b[0] })) });
+  function diagramEl(d) {
+    const box = document.createElement("div");
+    box.className = `dgm ${d.kind}`;
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", `${d.kind === "mapa" ? "Mapa" : "Diagrama de pasos"}: ${d.title}`);
+    box.append(Object.assign(document.createElement("div"), { className: "dgm-title", textContent: d.title }));
+    d.nodes.forEach((n, i) => {
+      if (d.kind === "proceso" && i) box.append(Object.assign(document.createElement("div"), { className: "dgm-arrow", textContent: "↓", ariaHidden: "true" }));
+      const node = Object.assign(document.createElement("div"), { className: "dgm-node" });
+      node.append(Object.assign(document.createElement("span"), { textContent: d.kind === "proceso" ? String(i + 1) : "•" }));
+      const txt = document.createElement("div");
+      txt.append(Object.assign(document.createElement("b"), { textContent: n.label }));
+      if (n.detail && n.detail !== n.label) txt.append(Object.assign(document.createElement("small"), { textContent: n.detail }));
+      node.append(txt);
+      box.append(node);
+    });
+    return box;
   }
 
   /* ================= Nota estimada (Readiness Score) =================
