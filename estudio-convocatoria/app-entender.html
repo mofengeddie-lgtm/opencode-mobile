@@ -469,6 +469,23 @@ select.field, input.field { min-height: 44px; width: auto; }
 .review-list details.past { border: 1px solid var(--line); border-radius: 14px; padding: .6rem .8rem; background: var(--surface); }
 .review-list details.past summary { color: var(--ink); width: auto; }
 
+/* Simulador bajo presión: mapa del examen */
+.simmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); grid-auto-rows: 84px; gap: 4px; }
+.sm { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 2px; text-align: center; }
+.sm i { display: block; width: 100%; border-radius: 4px 4px 2px 2px; background: var(--good); align-self: end; }
+.sm.bad i { background: var(--accent); }
+.sm.blank i { background: var(--line); }
+.sm span { font-size: .62rem; color: var(--muted); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 .15rem 0 .35rem; }
+.dot.ok { background: var(--good); } .dot.bad { background: var(--accent); } .dot.blank { background: var(--line); }
+.sim-notes { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; font-size: .93rem; }
+/* Nota estimada */
+.ready-bar { position: relative; height: 10px; border-radius: 5px; background: var(--line); }
+.ready-bar span { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--accent), var(--good)); }
+.ready-bar i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+/* Tonos cálidos después de las 9 p. m. */
+body.warm::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 70; background: rgb(255 150 40 / .07); mix-blend-mode: multiply; }
+
 /* Examen pasado: tus fallos */
 .past { gap: .55rem; }
 .past .q { font-family: var(--font-title); font-size: 1.1rem; line-height: 1.35; }
@@ -517,6 +534,7 @@ body.readable { --font-body: "Atkinson Hyperlegible", Verdana, system-ui, sans-s
             <button type="button" data-sugg="resume">Resúmeme</button>
             <button type="button" data-sugg="ejemplo">Otro ejemplo</button>
             <button type="button" data-sugg="quiz">Hazme quiz</button>
+            <button type="button" data-sugg="truco">Truco para recordar</button>
             <button type="button" data-sugg="imagen">No entendí la imagen</button>
           </div>
         </div>
@@ -2197,7 +2215,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
   /* ================= Estado y guardado ================= */
   const KEY = "entender7:v1";
   const blank = () => ({ v: 1, cards: {}, feyn: {}, seen: {}, checkin: null, mode: "ratitos", hist: {}, days: {}, sims: [], life: false, log: [], lastVisit: 0, updatedAt: 0,
-    custom: [], cal: {}, calTime: "16:00", calm: false, voice: false, focus: "plan", imgMiss: {}, pastOk: {}, tutorMode: "fable", eve: {} });
+    custom: [], cal: {}, calTime: "16:00", calm: false, voice: false, focus: "plan", imgMiss: {}, pastOk: {}, tutorMode: "fable", eve: {}, blind: {}, tutorStyle: "explica", styleSet: null });
   const loadLocal = () => { try { const raw = localStorage.getItem(KEY); if (raw) return Object.assign(blank(), JSON.parse(raw)); } catch { /* sin almacenamiento */ } return blank(); };
   let S = loadLocal();
   syncCustom();
@@ -2255,7 +2273,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
       remote = ref;
       if (snap.exists) {
         const r = snap.data();
-        if ((r.updatedAt || 0) > (S.updatedAt || 0)) { S = Object.assign(blank(), JSON.parse(JSON.stringify(r))); syncCustom(); persistLocal(); render(); }
+        if ((r.updatedAt || 0) > (S.updatedAt || 0)) { S = Object.assign(blank(), JSON.parse(JSON.stringify(r))); syncCustom(); reloadStyle(); persistLocal(); render(); }
         else if ((S.updatedAt || 0) > (r.updatedAt || 0)) flushRemote();
       } else if (S.updatedAt) flushRemote();
       setSync("cloud");
@@ -2363,6 +2381,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
     const fresh = pool.filter((i) => status(i.id) === "new").map((i) => i.id);
     if (kind === "panic") return interleave(pool.slice().sort((a, b) => mastery(a.id) - mastery(b.id)).slice(0, PANIC_N).map((i) => i.id));
     if (kind === "hard" || kind === "fails") return interleave(focusPool(kind).slice(0, target).map((i) => i.id));
+    if (kind === "blind") return interleave(blindIds());
     if (kind === "topic") {
       const rest = pool.map((i) => i.id).filter((id) => !due.includes(id) && !fresh.includes(id));
       return [...due, ...fresh, ...rest];
@@ -2405,7 +2424,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
     if (r.name === "topic" || r.name === "guia") { ctxTopic = r.id; ctxManual = false; }
     else if (r.name === "sesion" && SES) ctxTopic = ITEM[SES.current()]?.topic || ctxTopic;
     else if (r.name !== "tutor" && !ctxManual) ctxTopic = null;
-    renderSide(r); renderCtx(); updateRing();
+    renderSide(r); renderCtx(); updateRing(); applyWarm();
     const v = $("#view");
     v.classList.toggle("wide", r.name === "topic" || r.name === "guia");
     document.body.classList.toggle("calm", !!S.calm && r.name === "sesion");
@@ -2466,7 +2485,11 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
         <div class="row"><span class="muted">Pantalla</span>
           <div class="seg" role="group" aria-label="Tema de color">${[["auto", "Auto"], ["light", "Claro"], ["dark", "Oscuro"]].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}</div></div>
         <div class="row"><span class="muted">Letra</span>
-          <div class="seg" role="group" aria-label="Tipo de letra">${[["normal", "Normal"], ["readable", "Fácil de leer"]].map(([k, l]) => `<button type="button" data-font="${k}" aria-pressed="${(pref("font") || "normal") === k}">${l}</button>`).join("")}</div></div></div></details>
+          <div class="seg" role="group" aria-label="Tipo de letra">${[["normal", "Normal"], ["readable", "Fácil de leer"]].map(([k, l]) => `<button type="button" data-font="${k}" aria-pressed="${(pref("font") || "normal") === k}">${l}</button>`).join("")}</div></div>
+        <div class="row"><span class="muted">Noche</span>
+          <div class="seg" role="group" aria-label="Tonos cálidos después de las 9 p. m.">${[["on", "Tonos cálidos"], ["off", "Normal"]].map(([k, l]) => `<button type="button" data-warm="${k}" aria-pressed="${(pref("warm") || "on") === k}">${l}</button>`).join("")}</div></div>
+        <div class="row"><span class="muted">Tutor</span>
+          <div class="seg" role="group" aria-label="Estilo del tutor">${Object.entries(TUTOR_STYLES).map(([k, l]) => `<button type="button" data-side-tstyle="${k}" aria-pressed="${tutorStyle() === k}">${l}</button>`).join("")}</div></div></div></details>
         <div class="sync" id="sync">${SYNC_COPY[sync]}</div>
       </div>`;
     $$("#side [data-lang]").forEach((b) => b.addEventListener("click", () => {
@@ -2480,6 +2503,8 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
     $$("#side [data-font]").forEach((b) => b.addEventListener("click", () => {
       const on = b.dataset.font === "readable"; pref("font", on ? "readable" : null); applyFont(on); renderSide(route());
     }));
+    $$("#side [data-warm]").forEach((b) => b.addEventListener("click", () => { pref("warm", b.dataset.warm === "off" ? "off" : null); applyWarm(); renderSide(route()); }));
+    $$("#side [data-side-tstyle]").forEach((b) => b.addEventListener("click", () => { S.tutorStyle = b.dataset.sideTstyle; save(); render(); }));
     $$("#side [data-sidemod]").forEach((b) => b.addEventListener("click", () => { sideMod = b.dataset.sidemod; pref("sidemod", sideMod); renderSide(route()); }));
     $$("#side details[data-sec]").forEach((d) => d.addEventListener("toggle", () => pref("sec-" + d.dataset.sec, d.open ? "open" : "closed")));
     $("#side-close").addEventListener("click", closeSide);
@@ -2561,6 +2586,8 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
       ${away ? `<div class="notice">Te extrañé. ¿Todo bien? Retomemos con 5 minutos, sin presión.</div>` : ""}
       ${isNight() ? `<div class="notice">Son más de las 11 p. m.: hoy toca <b>repaso suave nocturno</b>, solo lo que ya viste y nada nuevo.</div>` : ""}
       ${ident ? `<p class="muted">${ident}</p>` : ""}
+      ${readinessCard()}
+      ${blindCard()}
       ${checked ? "" : `<section class="card" aria-labelledby="mood-h"><h2 class="h" id="mood-h">¿Cómo andas hoy?</h2>
         <div class="mood">${[["energia", "⚡", "Con energía"], ["normal", "🙂", "Normal"], ["cansado", "😴", "Cansado"]].map(([k, e, l]) => `<button type="button" data-mood="${k}"><span aria-hidden="true">${e}</span>${l}</button>`).join("")}</div>
         <p class="small muted">Ajusto la sesión a cómo te sientes. Un toque y listo.</p></section>`}
@@ -2602,6 +2629,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
     $$("[data-tg]", v).forEach((b) => b.addEventListener("click", () => { const k = b.dataset.tg; S[k] = !S[k]; save(); render(); }));
     $("#start", v).addEventListener("click", startPlanned);
     $("#hero-start", v).addEventListener("click", startPlanned);
+    const bg = $("#blind-go", v); if (bg) bg.addEventListener("click", () => { const q = buildQueue("blind", 30); if (q.length) startSession("blind", q, 0); });
     // El nombre viene de otra persona/plataforma: siempre como texto.
     $("#hello", v).textContent = myName ? `Hola, ${myName.split(/\s+/)[0]}` : "Hola";
     if (MCP) bindCalCard(v);
@@ -2935,7 +2963,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
     const s = SES;
     tickTimer();
     $("#ptop").style.width = `${Math.round((100 * Math.min(s.i, s.queue.length)) / Math.max(1, s.queue.length))}%`;
-    const label = { plan: "Sesión de hoy", free: "Práctica libre", topic: "Práctica del tema", panic: "Modo Pánico", hard: "Solo lo difícil", fails: "Solo mis fallos" }[s.kind];
+    const label = { plan: "Sesión de hoy", free: "Práctica libre", topic: "Práctica del tema", panic: "Modo Pánico", hard: "Solo lo difícil", fails: "Solo mis fallos", blind: "Puntos ciegos" }[s.kind];
     if (s.phase === "done") return renderDone(v);
     if (s.inter) return renderInter(v, label);
     if (s.phase === "break") {
@@ -2994,7 +3022,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
       $("#quit", v).addEventListener("click", () => endSession(true));
     } else {
       $("#next", v).addEventListener("click", nextCard);
-      const w = $("#wrong", v); if (w) w.addEventListener("click", () => { s.pend.g = 1; render(); });
+      const w = $("#wrong", v); if (w) w.addEventListener("click", () => { s.pend.g = 1; s.pend.blind = true; render(); });
       $$("[data-err]", v).forEach((b) => b.addEventListener("click", () => { s.pend.err = Number(b.dataset.err); render(); }));
       const at = $("#ask-tutor", v); if (at) at.addEventListener("click", () => sendTutor(`No entiendo esta pregunta: «${it.q[0]}». La respuesta es «${it.a[0]}». Explícamelo de otra forma, sencillo.`));
     }
@@ -3016,6 +3044,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
   function nextCard() {
     const s = SES, p = s.pend;
     rate(p.id, p.g, p.ms, p.err);
+    noteBlind(p);
     if (s.anti) { rate(s.anti.orig, p.g === 1 ? 1 : 3, p.ms, p.err); s.anti = null; }
     s.results.push({ id: p.id, g: p.g, ms: p.ms });
     if (p.g === 1 && (s.repeats[p.id] || 0) < 2) { s.repeats[p.id] = (s.repeats[p.id] || 0) + 1; s.queue.splice(Math.min(s.queue.length, s.i + 4), 0, p.id); }
@@ -3165,70 +3194,202 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
     $("#go", v).addEventListener("click", () => startSession("panic", buildQueue("panic", 30), 30));
   }
 
-  /* ================= Simulacro real + nota cruda ================= */
-  let SIM = null, simTick = 0;
+  /* ================= Simulador de rendimiento bajo presión (simulacro + nota cruda) =================
+     Además de la nota: tiempo por pregunta, respuestas cambiadas, preguntas saltadas, fatiga, por qué fallaste
+     y un enlace a la lección de cada fallo. Preguntas nuevas «estilo profe» con Claude, imitando el examen pasado. */
+  let SIM = null, simTick = 0, styleCtl = null, styleMsg = "";
+  const DIAG = [["nosabia", "No lo sabía"], ["confundi", "Confundí conceptos"], ["leimal", "Leí mal"], ["apure", "Me apuré"], ["cansado", "Me cansé"]];
+  const DIAG_TIP = {
+    nosabia: "Estudia esos temas con la lección guiada: empieza por el primero de la lista.",
+    confundi: "Usa «Comparación» en la imagen tocable para separar los conceptos parecidos.",
+    leimal: "Antes de ver las opciones, busca la palabra clave de la pregunta (NOT, EXCEPT, MOST, BEST).",
+    apure: "Lee las 3 opciones completas antes de elegir, aunque creas que ya sabes.",
+    cansado: "A la mitad del examen, respira 3 veces. Hacer simulacros completos te da resistencia.",
+  };
+  const simTopic = (q) => rankTopics(stripTags(`${q.q} ${q.help} ${q.why.join(" ")} ${q.opts[q.ans]}`)).filter((t) => t.mod === q.mod)[0] || null;
+  // Preguntas «estilo profe» guardadas (texto crudo en S; se escapan al cargarlas).
+  let STYLE_IDX = [];
+  function loadStyleSet() {
+    STYLE_IDX = [];
+    const set = S.styleSet;
+    if (!set || !Array.isArray(set.qs)) return;
+    set.qs.forEach((q) => { BANK.push(styleEntry(q)); STYLE_IDX.push(BANK.length - 1); });
+  }
+  function reloadStyle() { BANK.splice(BANK.length - STYLE_IDX.length, STYLE_IDX.length); loadStyleSet(); }
+  const styleEntry = (q) => ({ mod: q.mod, q: esc(q.q), help: esc(q.help || ""), opts: q.opts.map(esc), ans: q.ans, why: [esc(q.why[0]), esc(q.why[1] || q.why[0])], gen: true });
+  function cleanStyle(raw) {
+    const arr = Array.isArray(raw) ? raw : raw && Array.isArray(raw.questions) ? raw.questions : [];
+    return arr.map((x) => {
+      if (!x || typeof x !== "object") return null;
+      const opts = Array.isArray(x.opts) ? x.opts.map((o) => str(o, 160)).filter(Boolean).slice(0, 4) : [];
+      const ans = Number(x.ans);
+      const why = Array.isArray(x.why) ? [str(x.why[0], 300), str(x.why[1], 300)] : [str(x.why, 300), ""];
+      if (!["geo", "cell"].includes(x.mod) || !str(x.q, 300) || opts.length < 3 || !Number.isInteger(ans) || ans < 0 || ans >= opts.length || !why[0]) return null;
+      return { mod: x.mod, q: str(x.q, 300), help: str(x.help, 200), opts, ans, why: [why[0], why[1] || why[0]] };
+    }).filter(Boolean).slice(0, 12);
+  }
+  async function genStyleSim() {
+    if (!SAMPLE || styleCtl) return;
+    const msg = $("#style-msg"), go = $("#style-go");
+    const ex = shuffle(PAST.filter((p) => /Selección/.test(p.part))).slice(0, 8).map((p) => { const c = p.tags.find((g) => g.t.startsWith("Correcta")); return `- ${stripTags(p.q).trim()}${c ? ` (${c.t})` : ""}`; }).join("\n");
+    const tps = [...shuffle(TOPICS.filter((t) => t.mod === "geo")).slice(0, 3), ...shuffle(TOPICS.filter((t) => t.mod === "cell")).slice(0, 3)];
+    const prompt = `Eres el profesor de Ciencias de 7.º grado (Costa Rica) que escribe los exámenes EN INGLÉS. Estas son preguntas reales de tus exámenes anteriores; imita su estilo: situaciones concretas, una sola respuesta correcta y distractores creíbles.
+EJEMPLOS:
+${ex}
+
+TEMARIO (usa SOLO esto, no inventes datos):
+${tps.map((t) => `## ${t.en} (${MOD[t.mod].en})\n${t.sum.map((p) => "- " + p[1]).join("\n")}\n${t.items.map((i) => `- ${i[2]} → ${i[4]}`).join("\n")}`).join("\n\n")}
+
+Escribe 10 preguntas NUEVAS de selección única: 5 de Geología ("geo") y 5 de La Célula ("cell"), en inglés sencillo, con 3 opciones cada una. Responde SOLO con un arreglo JSON así:
+[{"mod":"geo","q":"question in English","help":"la pregunta en español, corta","opts":["option","option","option"],"ans":0,"why":["por qué es correcta, en español","why it is correct, in English"]}]`;
+    styleCtl = new AbortController();
+    go.disabled = true; msg.textContent = "Tu profe está escribiendo 10 preguntas nuevas…"; msg.classList.add("glimmer");
+    try {
+      const opts = { cache: false, signal: styleCtl.signal };
+      if (tutorMode() === "fable") opts.model = TUTOR_MODEL; else opts.modelTier = "quick";
+      const qs = cleanStyle(await SAMPLE.json(prompt, opts));
+      if (qs.length < 5) throw { code: "invalid_json" };
+      S.styleSet = { date: dayKey(), qs }; save();
+      reloadStyle();
+      styleMsg = "";
+      startSim(shuffle(STYLE_IDX.slice()), STYLE_IDX.length, "Estilo profe");
+    } catch (e) {
+      const code = e && e.code;
+      styleMsg = code === "cancelled" ? "Detenido." : code === "invalid_json" ? "No salieron bien las preguntas. Toca el botón otra vez." : ERR_COPY[code] || "Se cortó la conexión. Vuelve a intentarlo.";
+      if (code === "not_granted" || code === "sampling_disabled") SAMPLE = null;
+      const m2 = $("#style-msg"); if (m2) { m2.classList.remove("glimmer"); m2.textContent = styleMsg; }
+      const g2 = $("#style-go"); if (g2) g2.disabled = !SAMPLE;
+    } finally { styleCtl = null; }
+  }
+  function startSim(qs, minutes, label) {
+    SIM = { phase: "run", label, qs, i: 0, ans: {}, sel: null, cross: [], end: Date.now() + minutes * 60e3, start: Date.now(), t0: Date.now(), cur: null, times: {}, changes: {}, first: {}, skipped: {}, order: [], diag: {} };
+    clearInterval(simTick);
+    simTick = setInterval(() => { if (!SIM || SIM.phase !== "run") return clearInterval(simTick); const left = SIM.end - Date.now(); $("#timer").textContent = fmtMs(Math.max(0, left)); if (left <= 0) finishSim(); }, 1000);
+    if (location.hash !== "#simulacro") location.hash = "simulacro"; else render();
+  }
+  function simLeave() { const qi = SIM.qs[SIM.i]; SIM.times[qi] = (SIM.times[qi] || 0) + (Date.now() - SIM.t0); SIM.cur = null; }
   function renderSim(v) {
     if (!SIM || SIM.phase === "intro") {
       $("#crumb").innerHTML = `<b>Simulacro real</b>`;
-      v.innerHTML = `<div><div class="kicker">Como el examen</div><h1 class="title">Simulacro real</h1></div>
-        <section class="card"><p><b class="mono">20</b> preguntas de selección (10 de Geología y 10 de La Célula), <b class="mono">20</b> minutos y nota cruda al final. No puedes volver atrás, igual que en el examen.</p>
-        <p class="small muted">Las preguntas están en inglés, como el examen; la ayuda en español aparece según el idioma que elegiste.</p>
+      const st = S.styleSet && Array.isArray(S.styleSet.qs) ? S.styleSet : null;
+      v.innerHTML = `<div><div class="kicker">Simulador bajo presión</div><h1 class="title">Simulacro real</h1></div>
+        <section class="card"><p><b class="mono">20</b> preguntas de selección (10 de Geología y 10 de La Célula) en <b class="mono">20</b> minutos. Como en el examen: puedes <b>saltar</b> una y volver al final, y <b>tachar</b> opciones.</p>
+        <p class="small muted">Al final ves tu nota y el mapa de tu examen: tiempo por pregunta, respuestas cambiadas, cansancio y por qué fallaste.</p>
+        <div class="breath" id="breath"><div class="breath-ball" aria-hidden="true"></div><div><b>Antes de empezar, respira</b><p class="small muted" id="breath-txt">3 respiraciones calman los nervios (30 segundos).</p></div><button type="button" class="btn" id="breath-go">Respirar</button></div>
         <button type="button" class="btn primary block" id="go">Empezar simulacro</button></section>
-        ${S.sims.length ? `<section class="card quiet"><div class="kicker">Tus simulacros</div>${S.sims.slice(-5).reverse().map((x) => `<div class="stat-row"><span>${esc(x.date)}</span><span class="delta">${x.score}/${x.total} · ${Math.round((100 * x.score) / x.total)} %</span></div>`).join("")}</section>` : ""}`;
+        <section class="card" aria-labelledby="style-h"><h2 class="h" id="style-h">✨ Preguntas nuevas estilo tu profe</h2>
+          <p class="small muted">Claude escribe 10 preguntas que nunca has visto, imitando cómo pregunta tu profe en el examen pasado. Usa Claude (${esc(TUTOR_MODES[tutorMode()].label === "Fable 5.2" ? "Fable 5.2" : "modelo rápido")}). Revísalas con tu temario: las escribe una IA.</p>
+          <div class="row-wrap"><button type="button" class="btn" id="style-go" ${SAMPLE ? "" : "disabled"}>Crear y empezar (10 min)</button>${st ? `<button type="button" class="btn" id="style-again">Repetir las del ${esc(fmtDay(st.date))}</button>` : ""}</div>
+          <p class="small" id="style-msg" aria-live="polite">${SAMPLE ? esc(styleMsg) : "Esta parte funciona dentro de Claude."}</p></section>
+        ${S.sims.length ? `<section class="card quiet"><div class="kicker">Tus simulacros</div>${S.sims.slice(-5).reverse().map((x) => `<div class="stat-row"><span>${esc(x.date)}${x.label ? ` · ${esc(x.label)}` : ""}</span><span class="delta">${x.score}/${x.total} · ${Math.round((100 * x.score) / x.total)}</span></div>`).join("")}</section>` : ""}`;
+      $("#breath-go", v).addEventListener("click", () => breathe());
       $("#go", v).addEventListener("click", () => {
-        const pick = (m) => BANK.map((q, i) => ({ q, i })).filter((x) => x.q.mod === m).sort(() => Math.random() - 0.5).slice(0, 10).map((x) => x.i);
-        SIM = { phase: "run", qs: [...pick("geo"), ...pick("cell")].sort(() => Math.random() - 0.5), i: 0, picks: [], sel: null, cross: [], end: Date.now() + 20 * 60e3 };
-        clearInterval(simTick); simTick = setInterval(() => { if (!SIM || SIM.phase !== "run") return clearInterval(simTick); const left = SIM.end - Date.now(); $("#timer").textContent = fmtMs(Math.max(0, left)); if (left <= 0) finishSim(); }, 1000);
-        render();
+        const pick = (m) => shuffle(BANK.map((q, i) => ({ q, i })).filter((x) => x.q.mod === m && !x.q.gen)).slice(0, 10).map((x) => x.i);
+        startSim(shuffle([...pick("geo"), ...pick("cell")]), 20, "");
       });
+      $("#style-go", v).addEventListener("click", genStyleSim);
+      const sa = $("#style-again", v); if (sa) sa.addEventListener("click", () => startSim(shuffle(STYLE_IDX.slice()), STYLE_IDX.length, "Estilo profe"));
       return;
     }
     if (SIM.phase === "done") return renderSimDone(v);
-    const q = BANK[SIM.qs[SIM.i]];
+    const qi = SIM.qs[SIM.i], q = BANK[qi];
+    if (SIM.cur !== qi) { SIM.cur = qi; SIM.t0 = Date.now(); }
+    const answered = Object.keys(SIM.ans).length;
     $("#timer").textContent = fmtMs(Math.max(0, SIM.end - Date.now()));
-    $("#ptop").style.width = `${Math.round((100 * SIM.i) / SIM.qs.length)}%`;
-    $("#crumb").innerHTML = `<b>Simulacro</b> · <span class="mono">${SIM.i + 1}/${SIM.qs.length}</span> · ${q.mod === "geo" ? "Geología" : "La Célula"}`;
+    $("#ptop").style.width = `${Math.round((100 * answered) / SIM.qs.length)}%`;
+    $("#crumb").innerHTML = `<b>Simulacro${SIM.label ? ` · ${esc(SIM.label)}` : ""}</b> · <span class="mono">${answered + 1}/${SIM.qs.length}</span> · ${q.mod === "geo" ? "Geología" : "La Célula"}${SIM.skipped[qi] ? " · saltada" : ""}`;
+    const last = answered + 1 >= SIM.qs.length;
     v.innerHTML = `<article class="qcard"><p class="q" style="font-size:1.2rem">${q.q}${q.help ? `<span class="es small" style="display:block;font-family:var(--font-body);font-weight:400;color:var(--muted);margin-top:.4rem">${q.help}</span>` : ""}</p>
       <div class="opts" role="group" aria-label="Opciones">${q.opts.map((o, k) => `<div class="opt-row ${SIM.cross.includes(k) ? "crossed" : ""}"><button type="button" data-k="${k}" aria-pressed="${SIM.sel === k}"><span>${"abcd"[k]}.</span><span>${o}</span></button><button type="button" class="x" data-x="${k}" aria-pressed="${SIM.cross.includes(k)}" aria-label="Tachar la opción ${"abcd"[k]}" title="Tachar">✕</button></div>`).join("")}</div>
-      <p class="small muted">Tacha (✕) las que sabes que no son: así descartas distractores como en el examen real.</p></article>
-      <div class="actions"><button type="button" class="btn primary block" id="next" ${SIM.sel === null ? "disabled" : ""}>${SIM.i + 1 < SIM.qs.length ? "Siguiente →" : "Terminar y ver mi nota"}</button>
+      <p class="small muted">Tacha (✕) las que sabes que no son. Si no te sale, sáltala y vuelve al final.</p></article>
+      <div class="actions"><div class="two"><button type="button" class="btn" id="skip" ${SIM.skipped[qi] || last ? "disabled" : ""}>Saltar por ahora</button><button type="button" class="btn primary" id="next" ${SIM.sel === null ? "disabled" : ""}>${last ? "Terminar y ver mi nota" : "Siguiente →"}</button></div>
         <p class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> elegir · <kbd>Enter</kbd> siguiente</p></div>`;
-    $$("[data-k]", v).forEach((b) => b.addEventListener("click", () => { const k = Number(b.dataset.k); SIM.sel = k; SIM.cross = SIM.cross.filter((x) => x !== k); render(); }));
+    $$("[data-k]", v).forEach((b) => b.addEventListener("click", () => {
+      const k = Number(b.dataset.k);
+      if (SIM.first[qi] === undefined) SIM.first[qi] = k;
+      else if (SIM.sel !== null && SIM.sel !== k) SIM.changes[qi] = (SIM.changes[qi] || 0) + 1;
+      SIM.sel = k; SIM.cross = SIM.cross.filter((x) => x !== k); render();
+    }));
     $$("[data-x]", v).forEach((b) => b.addEventListener("click", () => {
       const k = Number(b.dataset.x);
       SIM.cross = SIM.cross.includes(k) ? SIM.cross.filter((x) => x !== k) : [...SIM.cross, k];
       if (SIM.sel === k) SIM.sel = null;
       render();
     }));
+    $("#skip", v).addEventListener("click", () => {
+      simLeave(); SIM.skipped[qi] = true; SIM.sel = null; SIM.cross = [];
+      SIM.qs.splice(SIM.i, 1); SIM.qs.push(qi);
+      render(); window.scrollTo(0, 0);
+    });
     $("#next", v).addEventListener("click", () => {
-      SIM.picks.push(SIM.sel); SIM.sel = null; SIM.cross = []; SIM.i++;
+      simLeave(); SIM.ans[qi] = SIM.sel; SIM.order.push(qi); SIM.sel = null; SIM.cross = []; SIM.i++;
       if (SIM.i >= SIM.qs.length) finishSim(); else { render(); window.scrollTo(0, 0); }
     });
   }
   function finishSim() {
     if (!SIM || SIM.phase !== "run") return;
     clearInterval(simTick);
-    while (SIM.picks.length < SIM.qs.length) SIM.picks.push(-1);
-    SIM.score = SIM.qs.filter((qi, k) => BANK[qi].ans === SIM.picks[k]).length;
+    if (SIM.cur !== null && SIM.ans[SIM.qs[SIM.i]] === undefined) simLeave();
+    SIM.qs.forEach((qi) => { if (SIM.ans[qi] === undefined) { SIM.ans[qi] = -1; SIM.order.push(qi); } });
+    SIM.score = SIM.qs.filter((qi) => BANK[qi].ans === SIM.ans[qi]).length;
     SIM.phase = "done";
-    S.sims.push({ date: dayKey(), score: SIM.score, total: SIM.qs.length });
+    S.sims.push({ date: dayKey(), score: SIM.score, total: SIM.qs.length, label: SIM.label || "" });
     if (S.sims.length > 20) S.sims.shift();
+    SIM.rec = S.sims[S.sims.length - 1];
     save(); render();
   }
   function renderSimDone(v) {
-    $("#crumb").innerHTML = `<b>Simulacro</b> · nota cruda`;
+    $("#crumb").innerHTML = `<b>Simulacro</b> · nota y mapa de tu examen`;
     $("#ptop").style.width = "100%";
     const n = SIM.qs.length, pct = Math.round((100 * SIM.score) / n);
     const need = Math.max(0, Math.ceil(0.7 * n) - SIM.score);
-    const by = (m) => { const ks = SIM.qs.map((qi, k) => [qi, k]).filter(([qi]) => BANK[qi].mod === m); return `${ks.filter(([qi, k]) => BANK[qi].ans === SIM.picks[k]).length}/${ks.length}`; };
-    const wrong = SIM.qs.map((qi, k) => [qi, k]).filter(([qi, k]) => BANK[qi].ans !== SIM.picks[k]);
+    const ok = (qi) => BANK[qi].ans === SIM.ans[qi];
+    const by = (m) => { const ks = SIM.qs.filter((qi) => BANK[qi].mod === m); return `${ks.filter(ok).length}/${ks.length}`; };
+    const order = SIM.order;
+    const wrong = order.filter((qi) => !ok(qi));
     const prev = S.sims.length > 1 ? S.sims[S.sims.length - 2] : null;
     const prevPct = prev ? Math.round((100 * prev.score) / prev.total) : null;
-    v.innerHTML = `<div><div class="kicker">Veredicto real · nota cruda <span class="mono">${SIM.score}/${n}</span></div><h1 class="title">Hoy sacarías <span class="mono">${pct}</span></h1>
+    // Mapa del examen
+    const secs = (qi) => Math.round((SIM.times[qi] || 0) / 1000);
+    const maxS = Math.max(1, ...order.map(secs));
+    const answeredQ = order.filter((qi) => SIM.ans[qi] >= 0);
+    const avgS = answeredQ.length ? Math.round(answeredQ.reduce((a, qi) => a + secs(qi), 0) / answeredQ.length) : 0;
+    const slow = answeredQ.filter((qi) => secs(qi) >= 90);
+    const changed = order.filter((qi) => SIM.changes[qi] > 0 && SIM.ans[qi] >= 0);
+    const rw = changed.filter((qi) => SIM.first[qi] === BANK[qi].ans && !ok(qi)).length;
+    const wr = changed.filter((qi) => SIM.first[qi] !== BANK[qi].ans && ok(qi)).length;
+    const skipped = order.filter((qi) => SIM.skipped[qi]);
+    const half = Math.ceil(answeredQ.length / 2);
+    const acc = (arr) => (arr.length ? Math.round((100 * arr.filter(ok).length) / arr.length) : 0);
+    const a1 = acc(answeredQ.slice(0, half)), a2 = acc(answeredQ.slice(half));
+    const blank = order.filter((qi) => SIM.ans[qi] < 0).length;
+    const notes = [
+      `⏱ Tiempo promedio: <b class="mono">${avgS}s</b> por pregunta${slow.length ? ` · ${slow.length} te tomaron más de 90 s` : ""}.`,
+      changed.length ? `✏️ Cambiaste ${changed.length} ${changed.length === 1 ? "respuesta" : "respuestas"}: <b>${wr}</b> de mal a bien y <b>${rw}</b> de bien a mal.${rw > wr ? " Tu primera idea suele ser la buena: cambia solo si encuentras una razón clara." : ""}` : "✏️ No cambiaste respuestas.",
+      skipped.length ? `↪ Saltaste ${skipped.length}: al volver acertaste <b>${skipped.filter(ok).length}</b>.` : "",
+      answeredQ.length >= 6 ? `🔋 Primera mitad <b class="mono">${a1}%</b> · segunda mitad <b class="mono">${a2}%</b>.${a2 + 15 <= a1 ? " Bajaste al final: puede ser cansancio. Respira a la mitad del examen." : ""}` : "",
+      blank ? `⌛ Se acabó el tiempo con <b>${blank}</b> sin responder: practica a un ritmo de 1 minuto por pregunta.` : "",
+    ].filter(Boolean);
+    const dcount = {}; Object.values(SIM.diag).forEach((d) => { dcount[d] = (dcount[d] || 0) + 1; });
+    const topD = Object.entries(dcount).sort((x, y) => y[1] - x[1])[0];
+    v.innerHTML = `<div><div class="kicker">Veredicto real · nota cruda <span class="mono">${SIM.score}/${n}</span>${SIM.label ? ` · ${esc(SIM.label)}` : ""}</div><h1 class="title">Hoy sacarías <span class="mono">${pct}</span></h1>
       <p class="muted" style="margin-top:.4rem">${need ? `Te faltan ${need} ${need === 1 ? "pregunta" : "preguntas"} para llegar al 70.` : "Llegas al 70: vas aprobando."}${prevPct !== null ? ` ${pct > prevPct ? `Subiste desde ${prevPct}. ¡Se nota lo que estudiaste!` : pct === prevPct ? `Igual que la vez pasada (${prevPct}).` : `La vez pasada sacaste ${prevPct}: repasa las de abajo y vuelve a intentarlo.`}` : ""}</p></div>
       <section class="card"><div class="stat-row"><b>Geología</b><span class="delta">${by("geo")}</span></div><div class="stat-row"><b>La Célula</b><span class="delta">${by("cell")}</span></div></section>
-      ${wrong.length ? `<div class="kicker">Revisa estas ${wrong.length}</div><div class="review-list">${wrong.map(([qi, k]) => { const q = BANK[qi]; return `<div class="card"><p>${q.q}</p><p class="small">Tu respuesta: <b>${SIM.picks[k] >= 0 ? "abcd"[SIM.picks[k]] + ". " + q.opts[SIM.picks[k]] : "sin responder"}</b></p><p class="small">Correcta: <b>${"abcd"[q.ans]}. ${q.opts[q.ans]}</b></p><p class="small"><span class="es">${q.why[0]}</span><span class="en">${q.why[1]}</span></p></div>`; }).join("")}</div>` : ""}
+      <section class="card" aria-labelledby="map-h"><h2 class="h" id="map-h">Mapa de tu examen</h2>
+        <div class="simmap" role="img" aria-label="Tiempo y resultado de cada pregunta">${order.map((qi, k) => `<div class="sm ${SIM.ans[qi] < 0 ? "blank" : ok(qi) ? "ok" : "bad"}" title="Pregunta ${k + 1}: ${secs(qi)} s · ${SIM.ans[qi] < 0 ? "sin responder" : ok(qi) ? "bien" : "mal"}${SIM.changes[qi] ? " · cambiada" : ""}${SIM.skipped[qi] ? " · saltada" : ""}"><i style="height:${Math.max(6, Math.round((100 * secs(qi)) / maxS))}%"></i><span class="mono">${k + 1}</span></div>`).join("")}</div>
+        <p class="small muted"><span class="dot ok"></span> bien · <span class="dot bad"></span> mal · <span class="dot blank"></span> sin responder · la altura es el tiempo que le dedicaste</p>
+        <ul class="sim-notes">${notes.map((x) => `<li>${x}</li>`).join("")}</ul></section>
+      ${wrong.length ? `<div class="kicker">Revisa estas ${wrong.length} · dime por qué fallaste</div>
+        ${topD ? `<div class="notice">Tu error más común: <b>${esc(DIAG.find((d) => d[0] === topD[0])[1])}</b>. ${esc(DIAG_TIP[topD[0]])}</div>` : ""}
+        <div class="review-list">${wrong.map((qi) => { const q = BANK[qi], t = simTopic(q), a = SIM.ans[qi]; return `<div class="card"><p>${q.q}</p><p class="small">Tu respuesta: <b>${a >= 0 ? "abcd"[a] + ". " + q.opts[a] : "sin responder"}</b></p><p class="small">Correcta: <b>${"abcd"[q.ans]}. ${q.opts[q.ans]}</b></p><p class="small"><span class="es">${q.why[0]}</span><span class="en">${q.why[1]}</span></p>
+          <div class="err-chips" role="group" aria-label="¿Por qué fallaste?">${DIAG.map(([k, l]) => `<button type="button" data-diag="${k}" data-qi="${qi}" aria-pressed="${SIM.diag[qi] === k}">${l}</button>`).join("")}</div>
+          ${t ? `<div><a class="pill gem" href="#guia-${t.id}">✨ Aprender: ${esc(t.es)}</a></div>` : ""}</div>`; }).join("")}</div>` : ""}
       <div class="row-wrap"><button type="button" class="btn primary" id="again">Otro simulacro</button><a class="btn" href="#hoy">Volver a Hoy</a></div>`;
+    $$("[data-diag]", v).forEach((b) => b.addEventListener("click", () => {
+      SIM.diag[b.dataset.qi] = b.dataset.diag;
+      if (SIM.rec) { SIM.rec.diag = {}; Object.values(SIM.diag).forEach((d) => { SIM.rec.diag[d] = (SIM.rec.diag[d] || 0) + 1; }); save(); }
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+    }));
     $("#again", v).addEventListener("click", () => { SIM = { phase: "intro" }; render(); });
   }
 
@@ -3310,6 +3471,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
       resume: `Resúmeme ${name} en 3 frases muy cortas, con los términos clave en inglés entre paréntesis.`,
       ejemplo: `Dame otro ejemplo de la vida diaria para ${name}${t ? `, distinto a este: «${t.life[0]}»` : ""}.`,
       quiz: `Hazme un quiz de 3 preguntas cortas sobre ${name}. Hazlas de una en una y espera mi respuesta antes de seguir.`,
+      truco: `Dame un truco corto y divertido (una frase, rima o sigla) para recordar lo más importante de ${name} en el examen. Máximo 3 líneas.`,
       imagen: `No entendí la imagen de ${name}. Descríbemela con palabras sencillas, parte por parte, como si la estuviéramos viendo juntos.`,
     }[kind];
     if (!msg) return;
@@ -3332,7 +3494,7 @@ const PAST = [{"id": "geo-0-1", "exam": "geo", "part": "Geología I · Selecció
   function rules(t, q) {
     return `Eres el tutor de "Entender", una app de estudio. Hablas con un estudiante de 7.º grado de Costa Rica que estudia Ciencias para un examen EN INGLÉS el 4 de diciembre de 2026. Su idioma fuerte es el español.
 Reglas:
-- Cero juicios. Nunca lo hagas sentir mal; si dice que no entiende nada, está bien.
+${tutorStyle() === "socratico" ? SOCRATIC_RULE : ""}- Cero juicios. Nunca lo hagas sentir mal; si dice que no entiende nada, está bien.
 - Responde en español sencillo, en máximo 110 palabras, con oraciones cortas, sin títulos, tablas ni markdown. Escribe los términos clave también en inglés entre paréntesis, porque el examen es en inglés.
 - Si explica un tema con sus palabras, compáralo SOLO con el temario de abajo: di primero qué entendió bien, luego qué le falta o qué confundió, y re-explica eso con una analogía de la vida diaria (Costa Rica, fútbol, la casa, el bus, el celular).
 - Si pide otra explicación, usa una analogía diferente a las que ya usaste en esta conversación.
@@ -3401,7 +3563,9 @@ ${temario(t, q)}`;
         <p class="hero-sub">${t ? `Pregúntame sobre <b>${esc(t.es)}</b> o explícamelo con tus palabras: te digo qué entendiste y qué falta.` : "Pregunta sin pena, explícame un tema con tus palabras o sube una foto de tus apuntes."}</p>
         <div class="hero-actions">${ideas.map(([l], i) => `<button type="button" class="pill" data-idea="${i}">${esc(l)}</button>`).join("")}</div>
         <div class="seg" role="group" aria-label="Modo del tutor">${Object.entries(TUTOR_MODES).map(([k, mm]) => `<button type="button" data-tmode="${k}" aria-pressed="${tutorMode() === k}">${mm.icon} ${mm.label}</button>`).join("")}</div>
-        <p class="small muted">${TUTOR_MODES[tutorMode()].note}${!SAMPLE && tutorMode() !== "ahorro" ? ". Aquí Claude no está disponible: te respondo con el temario, sin gastar." : ""}</p></section>`}
+        <p class="small muted">${TUTOR_MODES[tutorMode()].note}${!SAMPLE && tutorMode() !== "ahorro" ? ". Aquí Claude no está disponible: te respondo con el temario, sin gastar." : ""}</p>
+        <div class="seg" role="group" aria-label="Estilo del tutor">${Object.entries(TUTOR_STYLES).map(([k, l]) => `<button type="button" data-tstyle="${k}" aria-pressed="${tutorStyle() === k}">${l}</button>`).join("")}</div>
+        <p class="small muted">${tutorStyle() === "socratico" ? "Socrático: te doy pistas y preguntas para que llegues tú a la respuesta." : "Explicar: te explico directo, con analogías."}</p></section>`}
       <div class="thread" id="thread" aria-live="polite"></div>
       ${chat.length && !busy ? `<div class="chat-foot"><button type="button" class="pill" id="again">Explícamelo de otra forma</button>${t ? `<a class="pill" href="#t-${t.id}">← Volver a ${esc(t.es)}</a>` : ""}<button type="button" class="pill" id="new-chat">Nueva conversación</button></div>` : ""}
     </div>`;
@@ -3410,6 +3574,7 @@ ${temario(t, q)}`;
     if (busy) th.append(streaming.el);
     $$("[data-idea]", v).forEach((b) => b.addEventListener("click", () => sendTutor(ideas[Number(b.dataset.idea)][1])));
     $$("[data-tmode]", v).forEach((b) => b.addEventListener("click", () => { S.tutorMode = b.dataset.tmode; save(); render(); }));
+    $$("[data-tstyle]", v).forEach((b) => b.addEventListener("click", () => { S.tutorStyle = b.dataset.tstyle; save(); render(); }));
     const ag = $("#again", v);
     if (ag) ag.addEventListener("click", () => {
       tries[key] = (tries[key] || 0) + 1;
@@ -3475,6 +3640,12 @@ ${temario(t, q)}`;
     const q = norm(text);
     const topicBtn = (x) => ({ label: `Abrir «${x.es}»`, run: () => { location.hash = "t-" + x.id; } });
     const guideBtn = (x) => ({ label: "✨ Lección guiada", run: () => { location.hash = "guia-" + x.id; } });
+    if (t && q.includes("truco")) {
+      // Una palabra clave distinta por idea, escrita como en el temario (con tildes).
+      const used = new Set();
+      const keys = t.sum.map((p) => { const k = keywords(p[0], 6).find((w) => !used.has(w)); if (!k) return null; used.add(k); return (p[0].split(/[^\p{L}\d]+/u).find((w) => norm(w) === k) || k).toLowerCase(); }).filter(Boolean);
+      return { content: `Truco para recordar «${t.es}» (modo Ahorro):\nToma la primera letra de cada idea clave: ${keys.map((k) => `${k[0].toUpperCase()} (${k})`).join(" · ")}.\nInventa una frase loca con esas letras, en ese orden. Si la inventas tú, se te pega más.` };
+    }
     if (t && q.startsWith("resumeme")) return { content: `Resumen de «${t.es}»:\n${t.sum.map((p) => "• " + p[0]).join("\n")}` };
     if (t && (q.includes("otro ejemplo") || q.includes("ejemplo de la vida"))) return { content: `Ejemplo de tu vida:\n${t.life[0]}\n\nAhora busca tú uno parecido en tu casa o tu barrio, usando esta idea: ${t.map.easy[0]}` };
     if (q.includes("quiz")) {
@@ -3550,7 +3721,8 @@ ${temario(t, q)}`;
     if (local) {
       // Sin IA: no gasta uso de Claude. Si Claude no está disponible aquí, se dice.
       await new Promise((r) => setTimeout(r, 300));
-      const r = text ? localReply(text, t, feyStep) : { content: "En modo 💾 Ahorro no puedo leer fotos. Escríbeme tu pregunta, o cambia el tutor a ⚡ Rápido o ✦ Fable 5.2 para que lea la foto." };
+      const r0 = text ? localReply(text, t, feyStep) : null;
+      const r = r0 ? (tutorStyle() === "socratico" ? hintify(r0) : r0) : { content: "En modo 💾 Ahorro no puedo leer fotos. Escríbeme tu pregunta, o cambia el tutor a ⚡ Rápido o ✦ Fable 5.2 para que lea la foto." };
       const note = (!SAMPLE && mode !== "ahorro" ? "\n\n(Claude no está disponible en esta vista: te respondí con el temario, sin gastar uso.)" : "") + (hadPhoto && text ? "\n\n(La foto no se leyó: en modo Ahorro no se usan fotos.)" : "");
       return finish({ role: "assistant", content: r.content + note, tag: t ? r.tag || null : null, actions: r.actions, model: "ahorro" });
     }
@@ -3960,6 +4132,71 @@ ${temario(t, q)}`;
     TTS.speak(LESSON_AUDIO).catch(() => {}).finally(() => { speaking = false; const x = $(".audio-only"); if (x) x.remove(); });
   }
 
+  /* ================= Nota estimada (Readiness Score) =================
+     Probabilidad de recordar cada pregunta EL DÍA DEL EXAMEN (FSRS), con más peso a lo que siempre sale,
+     mezclada con tu último simulacro de los últimos 4 días. Es una estimación honesta, no una promesa. */
+  function recallAtExam(i) {
+    const c = S.cards[i.id];
+    if (!c || !c.reps) return 0.2; // sin estudiar: lo que se acierta adivinando o de lo que ya sabías
+    const when = Math.max(Date.now(), EXAM);
+    const p = c.st === "review" ? retr(Math.max(0, (when - c.last) / DAY), c.s) : 0.35;
+    return 0.2 + 0.8 * p;
+  }
+  function readiness() {
+    const base = ITEMS.filter((i) => i.mod !== "mine");
+    let w = 0, ps = 0;
+    const gain = {};
+    base.forEach((i) => { const wi = i.hot ? 2 : 1, p = recallAtExam(i); w += wi; ps += wi * p; gain[i.topic] = (gain[i.topic] || 0) + wi * (1 - p); });
+    const model = (100 * ps) / w;
+    const since = dayKey(Date.now() - 4 * DAY);
+    const recent = S.sims.filter((x) => x.date >= since && !x.label);
+    const sim = recent.length ? (100 * recent[recent.length - 1].score) / recent[recent.length - 1].total : null;
+    const score = Math.round(sim === null ? model : 0.5 * model + 0.5 * sim);
+    const top = Object.entries(gain).map(([tid, g]) => [TOPIC[tid], Math.round((100 * g * 0.8) / w)]).filter((x) => x[0] && x[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    return { score, model: Math.round(model), sim: sim === null ? null : Math.round(sim), top };
+  }
+  function readinessCard() {
+    const r = readiness();
+    const pass = r.score >= 70;
+    return `<section class="card" aria-labelledby="ready-h"><div class="row-wrap" style="justify-content:space-between"><div><div class="kicker">📈 Nota estimada · si el examen fuera el 4 de dic</div>
+      <h2 class="h" id="ready-h"><span class="mono" style="font-size:1.8rem">${r.score}</span> <span class="muted" style="font-size:1rem">/ 100 · aprobar = 70</span></h2></div>
+      <span class="chip ${pass ? "ok" : "hot"}">${pass ? "Vas aprobando" : `Te faltan ${70 - r.score} puntos`}</span></div>
+      <div class="ready-bar" role="img" aria-label="Nota estimada ${r.score} de 100; para aprobar se necesita 70"><span style="width:${r.score}%"></span><i style="left:70%"></i></div>
+      ${r.top.length ? `<div><div class="kicker" style="margin-bottom:.4rem">Lo que más te sube la nota</div><div class="row-wrap">${r.top.map(([t, g]) => `<a class="pill gem" href="#guia-${t.id}">${esc(t.es)} <span class="mono">+${g}</span></a>`).join("")}</div></div>` : ""}
+      <details class="small muted"><summary>¿Cómo se calcula?</summary><p style="margin-top:.4rem">Para cada pregunta del temario calculo qué tan probable es que la recuerdes el 4 de diciembre (con tu memoria FSRS), y lo que siempre sale vale doble. ${r.sim !== null ? `Lo mezclo con tu último simulacro (${r.sim}).` : "Cuando hagas un simulacro, también lo cuento."} Es una estimación: estudiar la sube.</p></details></section>`;
+  }
+
+  /* ================= Puntos ciegos: crees que sabes, pero fallaste ================= */
+  // S.blind[id] = [cuándo, aciertos después]. Sale de la lista al acertarla 2 veces.
+  const blindIds = () => Object.keys(S.blind || {}).filter((id) => ITEM[id]);
+  function noteBlind(p) {
+    S.blind ||= {};
+    if (p.blind) S.blind[p.id] = [Date.now(), 0];
+    else if (S.blind[p.id] && p.g >= 3) { S.blind[p.id][1]++; if (S.blind[p.id][1] >= 2) delete S.blind[p.id]; }
+  }
+  function blindCard() {
+    const ids = blindIds();
+    if (!ids.length) return "";
+    return `<section class="card" aria-labelledby="blind-h"><div class="kicker">🎯 Puntos ciegos</div><h2 class="h" id="blind-h">${ids.length} ${ids.length === 1 ? "pregunta que creías saber" : "preguntas que creías saber"}, pero fallaste</h2>
+      <p class="small muted">Son las más peligrosas en el examen: te sientes seguro y te equivocas. Acierta cada una 2 veces para quitarla de aquí.</p>
+      <button type="button" class="btn primary" id="blind-go">Practicar mis puntos ciegos</button></section>`;
+  }
+
+  /* ================= Estilo del tutor: explicar o socrático (pistas sin regalar la respuesta) ================= */
+  const TUTOR_STYLES = { explica: "Explicar", socratico: "Socrático · pistas" };
+  const tutorStyle = () => (S.tutorStyle === "socratico" ? "socratico" : "explica");
+  const SOCRATIC_RULE = `- MODO SOCRÁTICO: NO des la respuesta directa. Da UNA pista corta o haz UNA pregunta que lo acerque a la respuesta. Si ya intentó 3 veces y sigue trabado, entonces sí dale la respuesta y explícala.\n`;
+  // En modo Ahorro + socrático: primero una pista (el inicio de cada idea) y un botón para ver todo.
+  function hintify(r) {
+    if (r.tag || !/^• /m.test(r.content)) return r;
+    const full = r.content;
+    const content = full.split("\n").map((l) => { if (!l.startsWith("• ")) return l; const w = l.slice(2).split(" "); return "• " + w.slice(0, Math.max(2, Math.ceil(w.length * 0.4))).join(" ") + " …"; }).join("\n");
+    return { ...r, content: "Pista (piensa cómo termina cada idea):\n" + content.replace(/^Esto dice el temario:\n/, ""), actions: [{ label: "Ver la respuesta completa", once: true, run: () => { (CHATS[chatKey()] ||= []).push({ role: "assistant", model: "ahorro", content: full }); rerenderChat(); } }, ...(r.actions || [])] };
+  }
+
+  /* ================= Ritmo circadiano: tonos cálidos después de las 9 p. m. ================= */
+  function applyWarm() { document.body.classList.toggle("warm", pref("warm") !== "off" && new Date().getHours() >= 21); }
+
   /* ================= Identidad sobre notas ================= */
   function identityLine() {
     const today = dayKey();
@@ -4180,6 +4417,7 @@ ${text ? text.slice(0, 30000) : "(está en la foto adjunta)"}`;
     });
   }
 
+  loadStyleSet();
   render(); measure();
   initRemote(); initCaps();
 })();
