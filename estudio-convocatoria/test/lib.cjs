@@ -91,7 +91,9 @@ async function newPage(browser, { vp = { width: 1366, height: 1024 }, scheme = "
 // Espera a que la pantalla termine de dibujarse y a que acaben las animaciones (por ejemplo, el menú lateral que se cierra).
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => {
   const anims = (document.getAnimations ? document.getAnimations() : []).filter((a) => a.playState === "running" && !(a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity));
-  Promise.race([Promise.all(anims.map((a) => a.finished.catch(() => {}))), new Promise((x) => setTimeout(x, 500))]).then(() => setTimeout(r, 25));
+  // …y a que termine el desplazamiento suave (scrollY quieto 3 cuadros seguidos, máx. 700 ms).
+  const still = () => new Promise((ok) => { let last = -1, same = 0; const t0 = performance.now(); const f = () => { same = scrollY === last ? same + 1 : 0; last = scrollY; if (same >= 3 || performance.now() - t0 > 700) ok(); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  Promise.race([Promise.all(anims.map((a) => a.finished.catch(() => {}))), new Promise((x) => setTimeout(x, 500))]).then(still).then(() => setTimeout(r, 25));
 }))));
 async function go(page, hash) {
   await page.evaluate((h) => { if (location.hash === "#" + h) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h; }, hash);

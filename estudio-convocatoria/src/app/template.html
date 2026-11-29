@@ -250,7 +250,7 @@ body.focus .menu-btn { display: none; }
 .how ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .2rem; }
 
 /* Imagen tocable */
-.imgpanel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: .85rem; display: grid; gap: .65rem; align-content: start; scroll-margin-top: 64px; }
+.imgpanel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: .85rem; display: grid; gap: .65rem; align-content: start; }
 .imgpanel.full { position: fixed; inset: 0; z-index: 60; border-radius: 0; max-height: none; overflow-y: auto; padding: calc(.9rem + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .imgpanel.full .plate svg { min-width: 860px; }
 .imgpanel-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
@@ -403,7 +403,7 @@ select.field, input.field { min-height: 44px; width: auto; }
 .chat-empty { min-height: calc(100vh - 64px - 1.4rem); }
 .thread { display: grid; gap: 1.25rem; align-content: start; }
 .thread:empty { display: none; }
-.thread .msg { max-width: 100%; font-size: 1.04rem; line-height: 1.62; white-space: normal; scroll-margin-bottom: calc(var(--composer-h) + 18px); }
+.thread .msg { max-width: 100%; font-size: 1.04rem; line-height: 1.62; white-space: normal; }
 .thread .msg.me { justify-self: end; max-width: min(82%, 560px); background: var(--surface); border: 1px solid var(--line); border-radius: 22px 22px 6px 22px; padding: .65rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .thread .msg.tu { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: .75rem; align-items: start; }
 .tu-av { width: 28px; height: 28px; margin-top: .2rem; }
@@ -446,7 +446,7 @@ select.field, input.field { min-height: 44px; width: auto; }
 .g-opts button.ok { border-color: var(--good); background: var(--good-soft); }
 .g-opts button.bad { border-color: var(--accent); background: var(--accent-soft); }
 .g-opts button[disabled] { cursor: default; }
-.g-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-left: 42px; scroll-margin-bottom: calc(var(--composer-h) + 18px); }
+.g-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-left: 42px; }
 .past .btn[aria-pressed="true"] { border-color: var(--good); color: var(--good); background: var(--good-soft); }
 .g-actions:empty { display: none; }
 .g-beats { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .35rem; counter-reset: gb; }
