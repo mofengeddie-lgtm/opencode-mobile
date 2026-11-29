@@ -29,9 +29,10 @@ function mocks(o) {
     if (last.includes("[FALLA]")) return setTimeout(() => reject({ code: "rate_limited", message: "simulado" }), 40);
     const text = /MENSAJE DEL ESTUDIANTE:\n(La|El|Los|Las) /.test(last) ? "Bien: dijiste lo principal. Te faltó un detalle.\n[CASI]" : "Respuesta simulada del tutor <b>sin HTML</b>.";
     let i = 0;
+    const step = last.includes("detener") ? 3 : 30; // respuesta lenta para poder probar el botón de detener
     const tick = setInterval(() => {
       if (opts.signal && opts.signal.aborted) { clearInterval(tick); return reject({ code: "cancelled", text: text.slice(0, i) }); }
-      i = Math.min(text.length, i + 30);
+      i = Math.min(text.length, i + step);
       if (opts.onText) opts.onText({ text: text.slice(0, i), delta: "" });
       if (i >= text.length) { clearInterval(tick); resolve({ text, truncated: false, modelApplied: opts.model, modelTierApplied: "default" }); }
     }, 15);
@@ -87,7 +88,11 @@ async function newPage(browser, { vp = { width: 1366, height: 1024 }, scheme = "
   return { ctx, page, problems };
 }
 
-const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 25)))));
+// Espera a que la pantalla termine de dibujarse y a que acaben las animaciones (por ejemplo, el menú lateral que se cierra).
+const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => {
+  const anims = (document.getAnimations ? document.getAnimations() : []).filter((a) => a.playState === "running" && !(a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity));
+  Promise.race([Promise.all(anims.map((a) => a.finished.catch(() => {}))), new Promise((x) => setTimeout(x, 500))]).then(() => setTimeout(r, 25));
+}))));
 async function go(page, hash) {
   await page.evaluate((h) => { if (location.hash === "#" + h) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h; }, hash);
   await settle(page);

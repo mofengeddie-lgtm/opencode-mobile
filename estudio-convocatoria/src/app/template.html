@@ -37,6 +37,8 @@
 
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
+/* Al saltar a un botón (teclado o la app), que no quede tapado por la barra de arriba ni por la de escribir. */
+html { scroll-padding-top: 76px; scroll-padding-bottom: calc(var(--composer-h) + 16px); }
 body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-body); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
 button, input, textarea { font: inherit; color: inherit; }
@@ -1336,8 +1338,8 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     }));
     $$("#side [data-theme-set]").forEach((b) => b.addEventListener("click", () => {
       const k = b.dataset.themeSet; pref("theme", k === "auto" ? null : k); applyTheme(k); renderSide(route()); syncThemeBtn();
-    $$("#side [data-syl]").forEach((b) => b.addEventListener("click", () => { S.onlySyl = b.dataset.syl === "on"; save(); render(); }));
     }));
+    $$("#side [data-syl]").forEach((b) => b.addEventListener("click", () => { S.onlySyl = b.dataset.syl === "on"; save(); render(); }));
     $$("#side [data-font]").forEach((b) => b.addEventListener("click", () => {
       const on = b.dataset.font === "readable"; pref("font", on ? "readable" : null); applyFont(on); renderSide(route());
     }));
@@ -2482,8 +2484,12 @@ Responde SOLO con JSON: {"score": número de 0 a ${w.pts} en pasos de 0.5, "ok":
     if (!pop.hidden && pop.dataset.for === anchor.id) return closePop();
     pop.dataset.for = anchor.id;
     pop.innerHTML = items.map((it, i) => it.h ? `<div class="pop-h">${esc(it.h)}</div>` : `<button type="button" role="menuitem" data-i="${i}" ${it.checked ? 'aria-checked="true"' : ""}><span aria-hidden="true">${it.icon || ""}</span><span>${esc(it.label)}</span></button>`).join("");
-    pop.style.left = Math.max(0, anchor.offsetLeft) + "px";
+    // Debajo de su botón, pero sin salirse de la pantalla (en el celular los chips quedan muy a la derecha).
+    pop.style.left = "0px";
     pop.hidden = false; anchor.setAttribute("aria-expanded", "true");
+    const box = pop.parentElement.getBoundingClientRect(), a = anchor.getBoundingClientRect();
+    const maxLeft = Math.max(0, Math.min(box.width, innerWidth - box.left - 8) - pop.offsetWidth);
+    pop.style.left = Math.round(Math.max(0, Math.min(a.left - box.left, maxLeft))) + "px";
     $$("[data-i]", pop).forEach((b) => b.addEventListener("click", () => { closePop(); items[Number(b.dataset.i)].run(); }));
     const first = $("[data-i]", pop); if (first) first.focus();
   }

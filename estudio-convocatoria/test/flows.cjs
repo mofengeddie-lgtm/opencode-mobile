@@ -187,9 +187,9 @@ const FLOWS = [
     await tap(p, "#theme-btn");
     const th = await p.evaluate(() => document.documentElement.dataset.theme);
     if (p.viewportSize().width < 960) await tap(p, "#menu-btn");
+    if (!(await p.$eval('#side details[data-sec="ajustes"]', (d) => d.open))) await tap(p, '#side details[data-sec="ajustes"] > summary');
     await tap(p, '#side [data-lang="es"]');
     expect(await p.evaluate(() => document.body.dataset.lang === "es"), "el idioma no cambió");
-    await p.click("#side summary >> text=Ajustes").catch(() => {}); await settle(p);
     await tap(p, '#side [data-font="readable"]');
     expect(await p.evaluate(() => document.body.classList.contains("readable")), "la letra fácil de leer no se activó");
     await tap(p, '#side [data-syl="off"]');
@@ -213,7 +213,9 @@ const FLOWS = [
 
 async function run(browser, log) {
   const results = [];
+  const only = process.env.FLUJO ? process.env.FLUJO.toLowerCase() : null;
   for (const [name, fn, opts = {}] of FLOWS) {
+    if (only && !name.toLowerCase().includes(only)) continue;
     for (const [vp, scheme, tag] of [[{ width: 1366, height: 1024 }, "dark", "iPad"], [{ width: 390, height: 844 }, "light", "celular"]]) {
       const { ctx, page, problems } = await newPage(browser, { vp, scheme, ...opts });
       const t0 = Date.now();
