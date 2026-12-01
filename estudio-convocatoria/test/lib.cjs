@@ -43,6 +43,9 @@ function mocks(o) {
     if (/TAREA: el estudiante pidió un diagrama/.test(prompt)) {
       return { title: "Capas de la Tierra", kind: "proceso", nodes: [{ label: "Corteza <img src=x onerror=window.__xss=1>", detail: "Capa delgada y sólida." }, { label: "Manto", detail: "La más grande; fluye lento." }, { label: "Núcleo", detail: "Hierro y níquel." }] };
     }
+    if (/Califica la respuesta de un estudiante/.test(prompt)) {
+      return { score: 1.5, ok: ["Dijiste la semejanza <img src=x onerror=window.__xss=1>"], missing: ["La diferencia completa"], tip: "Usa «while» para la diferencia." };
+    }
     if (/Escribe 10 preguntas NUEVAS/.test(prompt)) {
       return Array.from({ length: 10 }, (_, k) => ({ mod: k < 5 ? "geo" : "cell", q: k === 0 ? "Which <img src=x onerror=window.__xss=1> layer flows?" : `Style question ${k}?`, help: "¿Pregunta?", opts: ["A", "B", "C"], ans: 1, why: ["Porque sí.", "Because."] }));
     }

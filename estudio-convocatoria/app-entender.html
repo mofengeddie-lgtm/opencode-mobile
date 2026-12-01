@@ -545,6 +545,27 @@ body.warm::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 .rt-gap { height: .45rem; }
 .tu-body:has(.rt-p, .rt-list) { white-space: normal; }
 .chip.src { color: var(--muted); }
+/* Taller de respuestas y Palabras del examen */
+.wrow { text-decoration: none; color: inherit; display: grid; gap: .45rem; align-content: start; }
+.wrow:hover { border-color: var(--accent); }
+.wlist { display: grid; gap: .6rem; }
+.err-list { margin: 0; padding-left: 1.2rem; display: grid; gap: .65rem; }
+.err-list li { display: grid; gap: .15rem; }
+.tpl { display: grid; gap: .25rem; margin-bottom: .7rem; }
+.tpl-f { margin: 0; white-space: pre-wrap; font: 500 .88rem/1.5 var(--font-mono); background: var(--soft); border-radius: 12px; padding: .55rem .75rem; }
+.two-opt { grid-template-columns: 1fr 1fr; }
+.verb-box { border-radius: 14px; background: var(--soft); padding: .65rem .8rem; display: grid; gap: .2rem; }
+.wr-q { font-size: clamp(1.1rem, 3.6vw, 1.3rem); }
+.wr-keys { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.wr-keys li { display: grid; grid-template-columns: 1.3rem 1fr; gap: .4rem; align-items: start; font-size: .92rem; color: var(--muted); transition: color .2s ease; }
+.wr-keys li.hit { color: var(--ink); }
+.wr-keys li.hit .wr-dot { color: var(--good); font-weight: 700; }
+.qcard mark { background: var(--accent-soft); color: inherit; border-radius: 4px; padding: 0 .15em; }
+.wd-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.wd-form input { font-size: 1.15rem; }
+.wd-hint { letter-spacing: .14em; font-size: 1.1rem; }
+.wd-ans { font-size: 1.35rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.wd-miss { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
 
 /* Examen pasado: tus fallos */
 .past { gap: .55rem; }
@@ -2693,7 +2714,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
   /* ================= Estado y guardado ================= */
   const KEY = "entender7:v1";
   const blank = () => ({ v: 1, cards: {}, feyn: {}, seen: {}, checkin: null, mode: "ratitos", hist: {}, days: {}, sims: [], life: false, log: [], lastVisit: 0, updatedAt: 0,
-    custom: [], cal: {}, calTime: "16:00", calm: false, voice: false, focus: "plan", imgMiss: {}, pastOk: {}, tutorMode: "fable", eve: {}, onlySyl: true, pareo: {}, fulls: [], blind: {}, tutorStyle: "explica", styleSet: null, goal: 80, quiz: {}, guided: {}, usage: null });
+    custom: [], cal: {}, calTime: "16:00", calm: false, voice: false, focus: "plan", imgMiss: {}, pastOk: {}, tutorMode: "fable", eve: {}, onlySyl: true, pareo: {}, fulls: [], blind: {}, tutorStyle: "explica", styleSet: null, goal: 80, quiz: {}, guided: {}, usage: null, writing: {}, words: {}, decode: null });
   const loadLocal = () => { try { const raw = localStorage.getItem(KEY); if (raw) return Object.assign(blank(), JSON.parse(raw)); } catch { /* sin almacenamiento */ } return blank(); };
   let S = loadLocal();
   syncCustom();
@@ -2889,7 +2910,8 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     if (h.startsWith("guia-") && TOPIC[h.slice(5)]) return { name: "guia", id: h.slice(5) };
     if (h.startsWith("pasado-") && TOPIC[h.slice(7)]) return { name: "pasado", tid: h.slice(7) };
     if (h.startsWith("quiz-") && TOPIC[h.slice(5)]) return { name: "quiz", id: h.slice(5) };
-    if (["hoy", "sesion", "simulacro", "panico", "subir", "tutor", "pasado", "examen", "pareo", "completo", "temario", "plan"].includes(h)) return { name: h };
+    if (h.startsWith("escribir-") && W_BY[h.slice(9)]) return { name: "escribir", id: h.slice(9) };
+    if (["hoy", "sesion", "simulacro", "panico", "subir", "tutor", "pasado", "examen", "pareo", "completo", "temario", "plan", "taller", "descifra", "palabras"].includes(h)) return { name: h };
     return { name: "hoy" };
   }
   let ctxTopic = null, ctxManual = false;
@@ -2899,6 +2921,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     if (r.name !== "simulacro" && SIM) { clearInterval(simTick); SIM = null; }
     if (r.name !== "completo" && FULL) { clearInterval(fullTick); FULL = null; }
     if (r.name !== "pareo") PAR = null;
+    if (r.name !== "escribir") dictTarget = null;
     if (r.name === "sesion" && !SES) { location.hash = "hoy"; return; }
     const examRun = (r.name === "simulacro" && !!SIM && SIM.phase === "run") || (r.name === "completo" && !!FULL && FULL.phase === "run");
     document.body.classList.toggle("focus", r.name === "sesion" || examRun);
@@ -2919,6 +2942,10 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     else if (r.name === "examen") renderExamDay(v);
     else if (r.name === "plan") renderPlan(v);
     else if (r.name === "quiz") renderQuiz(v, TOPIC[r.id]);
+    else if (r.name === "taller") renderTaller(v);
+    else if (r.name === "descifra") renderDecode(v);
+    else if (r.name === "escribir") renderWrite(v, W_BY[r.id]);
+    else if (r.name === "palabras") renderWords(v);
     else if (r.name === "pareo") renderPareo(v);
     else if (r.name === "completo") renderFull(v);
     else if (r.name === "temario") renderSyl(v);
@@ -2927,7 +2954,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     else if (r.name === "panico") renderPanic(v);
     else renderHoy(v);
     $("#timer").hidden = !(r.name === "sesion" || examRun);
-    if (r.name !== "sesion" && r.name !== "simulacro" && r.name !== "completo" && !(r.name === "pasado" && PQ)) $("#ptop").style.width = "0";
+    if (!["sesion", "simulacro", "completo", "quiz", "descifra", "palabras"].includes(r.name) && !(r.name === "pasado" && PQ)) $("#ptop").style.width = "0";
   }
   window.addEventListener("hashchange", () => { closeSide(); stopSpeech(); document.body.style.overflow = ""; render(); window.scrollTo(0, 0); });
 
@@ -2960,6 +2987,8 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
           <a class="side-link" href="#pareo" ${curAttr("pareo")}>Pareo</a>
           <a class="side-link" href="#panico" ${curAttr("panico")}>Modo Pánico</a>
           <a class="side-link" href="#plan" ${curAttr("plan")}>🗺 Mi plan para el examen</a>
+          <a class="side-link" href="#taller" ${["taller", "descifra", "escribir"].includes(r.name) ? 'aria-current="page"' : ""}>✍️ Taller de respuestas</a>
+          <a class="side-link" href="#palabras" ${curAttr("palabras")}>🔤 Palabras del examen</a>
           <a class="side-link" href="#guia-${nextGuideTopic()}" ${r.name === "guia" ? 'aria-current="page"' : ""}>✨ Aprender guiado</a>
           <a class="side-link" href="#examen" ${curAttr("examen")}>🎯 Noche antes y examen</a>
           <a class="side-link" href="#pasado" ${curAttr("pasado")}>Examen pasado<span class="kicker">${pastLeft() || "✓"}</span></a>
@@ -3110,6 +3139,8 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
         <p class="small muted">Letra fácil de leer y modo Claro / Oscuro: en el menú de tus materias.</p></section>
       <section class="card" aria-labelledby="prog-h"><div class="kicker">Tu avance real · ayer → hoy</div><h2 class="h" id="prog-h" hidden>Avance</h2>${modRows}</section>
       <div class="grid2">
+        <a class="card" href="#taller" style="text-decoration:none"><div class="kicker" style="color:var(--accent)">✍️ Taller de respuestas</div><b>Donde más puntos puedes subir</b><span class="small muted">Lo escrito te dio 13.5 de 39. Aprende a responder Explain, Compare y Name.</span></a>
+        <a class="card" href="#palabras" style="text-decoration:none"><div class="kicker">🔤 Palabras del examen</div><b>Escribe el término exacto en inglés</b><span class="small muted">Dominas <b class="mono">${WORDS.filter((x) => wLevel(x) >= 2).length}/${WORDS.length}</b> palabras.</span></a>
         <a class="card" href="#temario" style="text-decoration:none"><div class="kicker" style="color:var(--accent)">Temario oficial</div><b>Cada línea del temario y cuánto la dominas</b><span class="small muted">${S.onlySyl !== false ? "Solo temario: activado" : "Mostrando también lo que no sale"}</span></a>
         <a class="card" href="#completo" style="text-decoration:none"><div class="kicker">Simulacro completo</div><b>Las 4 partes del examen, nota sobre 100</b><span class="small muted">${S.fulls.length ? `Último: nota <b class="mono">${Math.round((100 * S.fulls[S.fulls.length - 1].pts) / S.fulls[S.fulls.length - 1].max)}</b>` : "Selección, pareo, respuesta corta y pregunta larga."}</span></a>
         <a class="card" href="#pareo" style="text-decoration:none"><div class="kicker">Pareo</div><b>Donde más puntos perdiste</b><span class="small muted">${CONTENT.pareos.length} pareos como en el examen.</span></a>
@@ -3676,6 +3707,9 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     } else if (r === "quiz" && QZ) {
       if (/^[1-4]$/.test(e.key)) click(`[data-qo="${Number(e.key) - 1}"]`);
       else if (e.key === "Enter") click("#qz-next");
+    } else if (r === "descifra" && DEC) {
+      if (/^[1-4]$/.test(e.key)) click(`[data-dv="${DEC_OPTS[Number(e.key) - 1]}"]`);
+      else if (e.key === "Enter") click("#dec-next");
     } else if (r === "pasado" && PQ) {
       if (!PQ.reveal && (e.key === "Enter" || e.key === " ")) click("#pq-show");
       else if (PQ.reveal && e.key === "1") click("#pq-no");
@@ -4119,7 +4153,7 @@ Responde SOLO con JSON: {"score": número de 0 a ${w.pts} en pasos de 0.5, "ok":
       ${wrongMc.length ? `<div class="sec-title">Selección única: revisa ${wrongMc.length}</div><div class="review-list">${wrongMc.map(([qi, k]) => { const q = BANK[qi]; return `<div class="card"><p>${q.q}</p><p class="small">Tu respuesta: <b>${pickTxt(q, F.mcPicks[k])}</b> · Correcta: <b>${"abcd"[q.ans]}. ${q.opts[q.ans]}</b></p><p class="small"><span class="es">${q.why[0]}</span><span class="en">${q.why[1]}</span></p></div>`; }).join("")}</div>` : ""}
       <div class="sec-title">Pareo</div>${matchHtml(F.par, true)}
       <div class="sec-title">Lo escrito</div>${allWritten(F).map(wcard).join("")}
-      <div class="row-wrap"><button type="button" class="btn primary" id="full-again">Otro simulacro completo</button><a class="btn" href="#pareo">Practicar pareo</a><a class="btn" href="#hoy">Volver a Hoy</a></div>`;
+      <div class="row-wrap"><button type="button" class="btn primary" id="full-again">Otro simulacro completo</button><a class="btn" href="#taller">Practicar lo escrito</a><a class="btn" href="#pareo">Practicar pareo</a><a class="btn" href="#hoy">Volver a Hoy</a></div>`;
     $$("[data-wk]", v).forEach((c) => c.addEventListener("change", () => {
       const [id, j] = c.dataset.wk.split(":");
       const w = allWritten(F).find((x) => x.id === id), g = F.grades[id];
@@ -5020,8 +5054,10 @@ ${temario(t, q)}`;
   const modExamDone = (mod) => S.sims.some((x) => x.by && x.by[mod] && x.by[mod][1] && x.by[mod][0] / x.by[mod][1] >= 0.7);
   function pathSteps(mod) {
     const steps = [];
-    pathTopics(mod).forEach((t) => STEP_DEFS.forEach(([kind, icon, label]) => steps.push({ kind, icon, label, t, done: stepDone(kind, t) })));
-    steps.push({ kind: "examen", icon: "📝", label: `Examen de prueba · ${MOD[mod].es}`, t: null, done: modExamDone(mod) });
+    pathTopics(mod).forEach((t) => STEP_DEFS.forEach(([kind, icon, label]) => steps.push({ kind, icon, label, t, mod, done: stepDone(kind, t) })));
+    steps.push({ kind: "taller", icon: "✍️", label: "Taller: 3 respuestas sin ayuda", t: null, mod, done: writingDone(mod) });
+    steps.push({ kind: "palabras", icon: "🔤", label: "Palabras del examen", t: null, mod, done: wordsDone(mod) });
+    steps.push({ kind: "examen", icon: "📝", label: `Examen de prueba · ${MOD[mod].es}`, t: null, mod, done: modExamDone(mod) });
     return steps;
   }
   // El siguiente paso: el primero sin hacer de la materia de hoy (o de la otra si ya terminaste).
@@ -5037,6 +5073,8 @@ ${temario(t, q)}`;
     else if (s.kind === "fichas") startSession("topic", buildQueue("topic", 30, s.t.id), 0);
     else if (s.kind === "voz") explainAloud(s.t);
     else if (s.kind === "quiz") location.hash = "quiz-" + s.t.id;
+    else if (s.kind === "taller") { tallerMod = s.mod || tallerMod; location.hash = "taller"; }
+    else if (s.kind === "palabras") { wordsMod = s.mod || null; WD = null; if (location.hash === "#palabras") render(); else location.hash = "palabras"; }
     else location.hash = "simulacro";
   }
   // «Explícalo en voz alta»: abre el tutor sobre ese tema y, si hay dictado, empieza a escuchar en el mismo toque.
@@ -5215,6 +5253,368 @@ ${temario(t, q)}`;
   /* ================= Cuántas veces usaste Claude hoy ================= */
   function countUse() { const k = dayKey(); if (!S.usage || S.usage.date !== k) S.usage = { date: k, n: 0 }; S.usage.n++; save(); }
   const usesToday = () => (S.usage && S.usage.date === dayKey() ? S.usage.n : 0);
+
+  /* ================= Taller de respuestas: aprender a escribir lo que da puntos =================
+     En el examen pasado, lo escrito (respuesta corta, pensamiento crítico y escritura) dio 13.5 de 39 puntos:
+     Geología IV 5/11 + Geología V 2.5/8 + La Célula III 2/7 + La Célula IV 4/13.
+     1) «Descifra la pregunta»: qué te pide el verbo (Name, Explain, Compare, Describe).
+     2) Escribir con plantilla y conectores en inglés; las ideas que pide el profe se marcan solas mientras escribes.
+     3) «Sin ayuda», como en el examen. Corrección por palabras clave (y Claude si está activo) y «Mejórala». */
+  const VERBS = {
+    name: { es: "Nombrar", en: "Name · List · Which", ask: "Solo el nombre exacto, en inglés. Cuenta cuántos te piden (two = 2).", frame: "1. ___\n2. ___", links: ["and", "also"] },
+    explain: { es: "Explicar por qué", en: "Explain · Why · How", ask: "Qué pasa y POR QUÉ. Si no escribes «because», se van puntos.", frame: "___ because ___.\nFor example, ___.", links: ["because", "so", "For example,", "This means that"] },
+    compare: { es: "Comparar", en: "Compare · Difference · Similarity", ask: "Habla de las DOS cosas. Semejanza: «Both…». Diferencia: «…, while…».", frame: "One similarity is that both ___.\nOne difference is that ___, while ___.", links: ["Both", "while", "One similarity is that", "One difference is that", "however"] },
+    steps: { es: "Describir los pasos", en: "Describe · How does it form", ask: "Los pasos en orden, cada uno con su conector.", frame: "First, ___.\nThen, ___.\nNext, ___.\nFinally, ___.", links: ["First,", "Then,", "Next,", "Finally,", "because"] },
+    landform: { es: "Formación de un relieve", en: "Landform formation", ask: "Los 4 puntos de la rúbrica: la fuerza (constructiva o destructiva), el límite o el agente, los pasos en orden y el tipo de roca con su porqué.", frame: "The dominant force is ___.\nThe boundary or agent is ___.\nFirst, ___.\nThen, ___.\nFinally, ___.\nThe rock is ___ because ___.", links: ["First,", "Then,", "Next,", "Finally,", "because"] },
+  };
+  const W_VERB = { "g-s1": "explain", "g-s2": "name", "g-s3": "name", "g-s4": "name", "g-s5": "name", "g-s6": "explain", "g-s7": "compare", "g-s8": "explain", "g-s9": "explain", "g-s10": "explain", "g-s11": "compare", "g-s12": "steps", "c-s1": "compare", "c-s2": "explain", "c-s3": "compare", "c-s4": "compare", "c-s5": "compare", "c-s6": "explain", "c-s7": "explain", "c-s8": "explain", "c-s9": "compare", "c-s10": "compare", "c-l1": "compare", "c-l2": "compare", "c-l3": "explain", "c-l4": "compare" };
+  // Plantillas propias de algunas preguntas: dan la forma de la respuesta, nunca el contenido.
+  const W_FRAME = {
+    "g-s1": "The ___ creates the magnetic field because ___.",
+    "g-s2": "The ___ crust is about ___ km thick.\nThe ___ crust is up to ___ km thick.",
+    "g-s8": "One type is ___. It forms when ___.\nThe other type is ___. It forms when ___.",
+    "g-s10": "It is ___ weathering because ___.",
+    "c-s4": "Bacteria are ___.\nProtists are ___.\nFungi are ___.",
+    "c-s7": "The mitochondria ___.\nThe ribosomes ___.",
+    "c-s10": "Bacteria feed by ___.\nProtists ___.\nFungi feed by ___.",
+    "c-l1": "Bacteria are ___. They reproduce by ___.\nProtists are ___. They reproduce by ___.\nFungi are ___. They reproduce by ___.\nOne difference is that ___, while ___.",
+    "c-l2": "In both cycles, the virus ___.\nIn the lytic cycle, first ___. Then, ___.\nIn the lysogenic cycle, ___.\nOne difference is that ___, while ___.",
+    "c-l3": "Asexual reproduction is better in stable environments because ___. For example, ___.\nSexual reproduction is better in changing environments because ___. For example, ___.",
+    "c-l4": "Viruses are ___ because ___.\nBacteria are ___ and they feed by ___.\nProtists are ___ and they ___.\nFungi are ___ and they feed by ___.",
+  };
+  const PAST_LIKE = new Set(["g-s1", "g-s2", "g-s3", "g-s4", "g-s5", "g-l1", "c-s1", "c-s3", "c-s4", "c-l1", "c-l2", "c-l3"]);
+  const WRITE_ERRORS = [
+    ["Nombraste en vez de explicar", "«Explain why asexual reproduction is better…»: escribiste los tipos (fisión binaria, gemación) y sacaste 0/3.", "Si dice Explain o Why, escribe «because…» y la razón."],
+    ["Diste una semejanza cuando pedían una diferencia", "«Name 1 difference between plant and animal cells»: «eukaryotic» lo tienen las dos.", "Diferencia = algo que solo una tiene: «Plant cells have a cell wall, while animal cells don't»."],
+    ["Respondiste otra categoría", "Te pidieron una capa y escribiste «metamorphic» (un tipo de roca). Te pidieron qué define a un mineral y escribiste cómo identificarlo (streak, luster).", "Antes de escribir, pregúntate: ¿qué TIPO de cosa me piden? ¿una capa, una fuerza, una característica?"],
+  ];
+  const W_BY = {};
+  CONTENT.written.forEach((w) => { W_BY[w.id] = w; });
+  const verbOf = (w) => W_VERB[w.id] || (/landform/i.test(w.q) ? "landform" : /differ|similar|compar|contrast/i.test(w.q) ? "compare" : /^(name|list|which)/i.test(w.q) ? "name" : /^how/i.test(w.q) ? "steps" : "explain");
+  const frameOf = (w) => W_FRAME[w.id] || VERBS[verbOf(w)].frame;
+  // Las frases con un hueco sin llenar (___) no cuentan: así la plantilla sola no da puntos.
+  const filledText = (t) => String(t).replace(/([.!?])[ \t]+/g, "$1\n").split("\n").filter((l) => !l.includes("___")).join("\n").trim();
+  const wRec = (id) => (S.writing || {})[id] || {};
+  const wSolo = (w) => (wRec(w.id).l2 || 0) >= 0.75 * w.pts;
+  const writingDone = (mod) => CONTENT.written.filter((w) => w.mod === mod && wSolo(w)).length >= 3;
+  function wOrder(mod) {
+    const rank = (w) => (wSolo(w) ? 2 : 0) + (PAST_LIKE.has(w.id) ? 0 : 1) + (wRec(w.id).l1 >= w.pts ? 0.5 : 0);
+    return CONTENT.written.filter((w) => w.mod === mod).map((w, k) => [w, k]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  }
+  const nextWrite = (w) => wOrder(w.mod).find((x) => x !== w && !wSolo(x)) || null;
+  let WR = null, DEC = null, tallerMod = null, dictTarget = null;
+
+  function renderTaller(v) {
+    if (!tallerMod) { const today = todayTopics().map((id) => TOPIC[id]).find(Boolean); tallerMod = today && today.mod === "cell" ? "cell" : "geo"; }
+    const mod = tallerMod;
+    const solo = CONTENT.written.filter(wSolo).length;
+    const rec = wOrder(mod).find((w) => !wSolo(w));
+    const dec = S.decode || { best: 0, n: 0 };
+    $("#crumb").innerHTML = `<b>Taller de respuestas</b> · <span class="mono">${solo}/${CONTENT.written.length}</span>`;
+    const row = (w) => {
+      const r = wRec(w.id), has = r.l2 !== undefined || r.l1 !== undefined;
+      const score = r.l2 !== undefined ? `${r.l2}/${w.pts}` : r.l1 !== undefined ? `${r.l1}/${w.pts} con ayuda` : `${w.pts} pts`;
+      return `<a class="card wrow" href="#escribir-${w.id}"><div class="row-wrap" style="justify-content:space-between"><span class="chip">${esc(VERBS[verbOf(w)].es)}</span><span class="chip mono ${wSolo(w) ? "ok" : ""}">${wSolo(w) ? "✓ " : ""}${score}</span></div>
+        <b class="wq-q">${esc(w.q)}</b>${PAST_LIKE.has(w.id) && !has ? `<span class="small" style="color:var(--accent)">Parecida a la de tu examen</span>` : ""}</a>`;
+    };
+    const list = CONTENT.written.filter((w) => w.mod === mod);
+    v.innerHTML = `<div><div class="kicker">✍️ Taller de respuestas</div><h1 class="title">Aprende a escribir lo que da puntos</h1>
+        <p class="muted" style="margin-top:.4rem">En tu examen pasado, lo escrito te dio <b class="mono">13.5 de 39</b> puntos. Es donde más puedes subir: aquí aprendes a leer la pregunta y a escribir la respuesta completa en inglés.</p></div>
+      <section class="card"><div class="kicker">Tus 3 errores al escribir (del examen pasado)</div>
+        <ol class="err-list">${WRITE_ERRORS.map(([h, ex, fix]) => `<li><b>${esc(h)}</b><span class="small muted">${esc(ex)}</span><span class="small">✅ ${esc(fix)}</span></li>`).join("")}</ol></section>
+      <div class="grid2">
+        <a class="card wrow" href="#descifra"><div class="kicker">🔎 Descifra la pregunta</div><b>6 rápidas: ¿qué te pide el profe?</b><span class="small muted">${dec.n ? `Tu récord: <b class="mono">${dec.best}/6</b>` : "Nombrar, explicar, comparar o los pasos."}</span></a>
+        ${rec ? `<a class="card wrow" href="#escribir-${rec.id}"><div class="kicker">✍️ Empieza por aquí</div><b>${esc(rec.q)}</b><span class="small muted">${esc(VERBS[verbOf(rec)].es)} · ${rec.pts} puntos</span></a>` : `<div class="card"><div class="kicker">✍️ ¡Todas dominadas!</div><b>Prueba ahora el simulacro completo.</b><a class="btn" href="#completo">Simulacro completo</a></div>`}
+      </div>
+      <details class="how"><summary><span class="kicker">Plantillas para memorizar</span></summary><div class="how-body">
+        ${["name", "explain", "compare", "steps", "landform"].map((k) => `<div class="tpl"><b>${esc(VERBS[k].es)}</b> <span class="small muted">${esc(VERBS[k].en)}</span><pre class="tpl-f">${esc(VERBS[k].frame)}</pre></div>`).join("")}</div></details>
+      <div class="focus-pick two-opt" role="group" aria-label="Materia">${["geo", "cell"].map((m) => `<button type="button" data-tm="${m}" aria-pressed="${m === mod}">${EMOJI[m]} ${esc(MOD[m].es)}<small>${CONTENT.written.filter((w) => w.mod === m && wSolo(w)).length}/${CONTENT.written.filter((w) => w.mod === m).length} sin ayuda</small></button>`).join("")}</div>
+      <div class="sec-title">Respuesta corta · 2 puntos</div><div class="wlist">${list.filter((w) => w.kind === "short").map(row).join("")}</div>
+      <div class="sec-title">Pregunta larga · 6 puntos</div><div class="wlist">${list.filter((w) => w.kind === "long").map(row).join("")}</div>`;
+    $$("[data-tm]", v).forEach((b) => b.addEventListener("click", () => { tallerMod = b.dataset.tm; render(); }));
+  }
+
+  /* «Descifra la pregunta»: 6 preguntas cortas; eliges qué te piden y se resaltan las palabras que mandan. */
+  const DEC_OPTS = ["name", "explain", "compare", "steps"];
+  const cueVerb = (q) => (/\b(difference|similarity|compare|contrast)\b/i.test(q) ? "compare" : /\b(why|explain)\b/i.test(q) ? "explain" : /\b(how does|describe)\b/i.test(q) ? "steps" : /\b(name|which|list)\b/i.test(q) ? "name" : null);
+  const CMD_RX = /\b(name|list|which|explain|why|how does|compare|contrast|difference|similarity|describe)\b/gi;
+  function renderDecode(v) {
+    if (!DEC) DEC = { qs: shuffle(CONTENT.written.filter((w) => w.kind === "short" && cueVerb(w.q) === verbOf(w))).slice(0, 6), i: 0, pick: null, ok: 0 };
+    const w = DEC.qs[DEC.i];
+    if (!w) return renderDecodeDone(v);
+    $("#crumb").innerHTML = `<b>Descifra la pregunta</b> · <span class="mono">${DEC.i + 1}/${DEC.qs.length}</span>`;
+    $("#ptop").style.width = `${Math.round((100 * DEC.i) / DEC.qs.length)}%`;
+    const ans = verbOf(w), answered = DEC.pick !== null, right = DEC.pick === ans;
+    v.innerHTML = `<article class="qcard"><div class="kicker">¿Qué te pide el profe?</div><p class="q">${answered ? esc(w.q).replace(CMD_RX, "<mark>$1</mark>") : esc(w.q)}</p>
+      <div class="g-opts" role="group" aria-label="Qué te pide">${DEC_OPTS.map((k, j) => `<button type="button" data-dv="${k}" ${answered ? "disabled" : ""} class="${answered && k === ans ? "ok" : answered && k === DEC.pick ? "bad" : ""}"><span>${j + 1}.</span><span><b>${esc(VERBS[k].es)}</b> <small class="muted">${esc(VERBS[k].en)}</small></span></button>`).join("")}</div></article>
+      ${answered ? `<div class="qsheet ${right ? "ok" : "bad"}" role="status"><div class="qsheet-h">${right ? "✅ ¡Eso pide!" : `◐ Pide: ${esc(VERBS[ans].es)}`}</div>
+        <p class="small">${esc(VERBS[ans].ask)}</p><p class="small muted">Empieza así: <i>${esc(frameOf(w).split("\n")[0])}</i></p>
+        <div class="two"><a class="btn" href="#escribir-${w.id}">Escribirla ahora</a><button type="button" class="btn primary" id="dec-next">Continuar</button></div></div>`
+        : `<p class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> elegir</p>`}`;
+    $$("[data-dv]", v).forEach((b) => b.addEventListener("click", () => {
+      if (DEC.pick !== null) return;
+      DEC.pick = b.dataset.dv;
+      if (DEC.pick === ans) DEC.ok++;
+      render();
+    }));
+    const nx = $("#dec-next", v); if (nx) { nx.addEventListener("click", () => { DEC.i++; DEC.pick = null; render(); window.scrollTo(0, 0); }); nx.focus(); }
+  }
+  function renderDecodeDone(v) {
+    if (!DEC.saved) { DEC.saved = true; const d = S.decode || { best: 0, n: 0 }; S.decode = { best: Math.max(d.best, DEC.ok), n: d.n + 1 }; S.days[dayKey()] = (S.days[dayKey()] || 0) + DEC.qs.length; save(); updateRing(); }
+    $("#crumb").innerHTML = `<b>Descifra la pregunta</b> · listo`;
+    $("#ptop").style.width = "100%";
+    v.innerHTML = `<div class="hero" style="min-height:auto;padding:1.5rem 0"><div class="mascot">${MASCOT}</div>
+      <h1 class="hello">${DEC.ok >= 5 ? "¡Ya lees como el profe!" : "¡Bien intentado!"}</h1>
+      <p class="hero-sub"><b class="mono">${DEC.ok}/${DEC.qs.length}</b> bien. ${DEC.ok >= 5 ? "Ahora escribe una respuesta completa." : "Mira la palabra que manda: Name, Explain, Why, Compare, Difference, Describe, How."}</p></div>
+      <div class="row-wrap" style="justify-content:center"><button type="button" class="pill ${DEC.ok >= 5 ? "" : "primary"}" id="dec-again">Otra ronda</button><a class="pill ${DEC.ok >= 5 ? "primary" : ""}" href="#taller">Ir al taller →</a></div>`;
+    $("#dec-again", v).addEventListener("click", () => { DEC = null; render(); window.scrollTo(0, 0); });
+  }
+
+  /* Escribir una respuesta: con plantilla (conectores e ideas en vivo) o sin ayuda. */
+  function startWrite(w) {
+    const r = wRec(w.id);
+    const level = (r.l1 || 0) >= w.pts || r.l2 !== undefined ? 2 : 1;
+    WR = { id: w.id, level, text: level === 1 ? frameOf(w) : "", phase: "write", grade: null, prev: null, es: false };
+  }
+  function insertAt(ta, s) {
+    const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+    const before = ta.value.slice(0, a), after = ta.value.slice(b);
+    const ins = (before && !/\s$/.test(before) ? " " : "") + s + (after && /^\s/.test(after) ? "" : " ");
+    ta.value = before + ins + after;
+    const p = (before + ins).length;
+    ta.focus(); ta.setSelectionRange(p, p);
+    ta.dispatchEvent(new Event("input"));
+  }
+  function nextBlank(ta, from) {
+    let i = ta.value.indexOf("___", from);
+    if (i < 0) i = ta.value.indexOf("___");
+    if (i < 0) return false;
+    ta.focus(); ta.setSelectionRange(i, i + 3);
+    return true;
+  }
+  const keysHtml = (w, hits) => `<ul class="wr-keys">${w.keys.map((k, j) => `<li class="${hits[j] ? "hit" : ""}" data-k="${j}"><span class="wr-dot" aria-hidden="true">${hits[j] ? "✓" : "○"}</span><span>${(w.must || []).includes(j) ? "★ " : ""}${esc(k[0])}</span></li>`).join("")}</ul>`;
+  function renderWrite(v, w) {
+    if (!WR || WR.id !== w.id) startWrite(w);
+    if (WR.phase === "grading") return renderWriteGrading(v, w);
+    if (WR.phase === "done") return renderWriteDone(v, w);
+    const vb = VERBS[verbOf(w)], help = WR.level === 1;
+    $("#crumb").innerHTML = `<b>Taller</b> · ${w.kind === "long" ? "pregunta larga" : "respuesta corta"} · <span class="mono">${w.pts}</span> pts`;
+    v.innerHTML = `<section class="card wq">
+        <div class="row-wrap" style="justify-content:space-between"><span class="kicker">${EMOJI[w.mod]} ${esc(MOD[w.mod].es)} · ${w.pts} puntos</span>${PAST_LIKE.has(w.id) ? `<span class="chip hot">Parecida a la de tu examen</span>` : ""}</div>
+        <p class="wq-q wr-q">${esc(w.q)}</p>
+        <button type="button" class="link-btn" id="wr-es" aria-expanded="${WR.es}" style="justify-self:start">${WR.es ? esc(w.help) : "Ver en español"}</button>
+        <div class="verb-box"><b>🔎 Te pide: ${esc(vb.es)}</b> <span class="small muted">${esc(vb.en)}</span><span class="small">${esc(vb.ask)}</span></div>
+      </section>
+      <div class="focus-pick two-opt" role="group" aria-label="Ayuda">
+        <button type="button" data-lv="1" aria-pressed="${help}">Con plantilla<small>conectores e ideas</small></button>
+        <button type="button" data-lv="2" aria-pressed="${!help}">Sin ayuda<small>como en el examen</small></button></div>
+      ${WR.prev !== null ? `<p class="small notice">Antes sacaste <b class="mono">${WR.prev}/${w.pts}</b>. Agrega lo que te faltó y revisa otra vez.</p>` : ""}
+      <label class="small" for="wr-text">Tu respuesta en inglés · Your answer</label>
+      <textarea class="field" id="wr-text" rows="${w.kind === "long" ? 9 : 4}" spellcheck="true" autocapitalize="sentences" lang="en" placeholder="Write your answer in English…">${esc(WR.text)}</textarea>
+      <div class="chip-row" id="wr-tools">${help ? `${WR.text.includes("___") ? `<button type="button" class="chip" id="wr-blank">Siguiente hueco ⇥</button>` : ""}${vb.links.map((l) => `<button type="button" class="chip" data-ins="${esc(l)}">${esc(l)}</button>`).join("")}` : ""}${DICT ? `<button type="button" class="chip" id="wr-mic">🎤 Dictar</button>` : ""}</div>
+      ${help ? `<section class="card"><div class="row-wrap" style="justify-content:space-between"><span class="kicker">Ideas que pide el profe</span><span class="chip mono" id="wr-pts"></span></div>${keysHtml(w, [])}
+        <p class="small muted">Se marcan solas cuando escribes la idea. ★ = idea central: sin ella, máximo la mitad. Las frases con ___ sin llenar no cuentan.</p></section>` : `<p class="small muted" id="wr-count">Escribe como en el examen. Al revisar ves qué ideas pusiste.</p>`}
+      <button type="button" class="btn primary block" id="wr-check">Revisar mi respuesta</button>
+      <p class="kbd-hint">${help ? "<kbd>Tab</kbd> siguiente hueco · " : ""}<kbd>Ctrl</kbd>+<kbd>Enter</kbd> revisar</p>`;
+    const ta = $("#wr-text", v);
+    const live = () => {
+      WR.text = ta.value;
+      if (help) {
+        const ks = keyScore(w, filledText(ta.value));
+        $$(".wr-keys li", v).forEach((li, j) => { li.classList.toggle("hit", ks.hits[j]); $(".wr-dot", li).textContent = ks.hits[j] ? "✓" : "○"; });
+        $("#wr-pts", v).textContent = `≈ ${ks.pts}/${w.pts}`;
+        const bb = $("#wr-blank", v); if (bb) bb.hidden = !ta.value.includes("___");
+      } else {
+        const n = (ta.value.match(/[A-Za-zÀ-ÿ]+/g) || []).length;
+        $("#wr-count", v).textContent = n ? `${n} ${n === 1 ? "palabra" : "palabras"}` : "Escribe como en el examen. Al revisar ves qué ideas pusiste.";
+      }
+    };
+    ta.addEventListener("input", live);
+    // Tocar un ___ lo selecciona para escribir encima; Tab salta al siguiente.
+    ta.addEventListener("click", () => {
+      const p = ta.selectionStart; if (ta.selectionEnd !== p) return;
+      const i = ta.value.lastIndexOf("___", p);
+      if (i >= 0 && p <= i + 3) ta.setSelectionRange(i, i + 3);
+    });
+    ta.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("#wr-check", v).click(); return; }
+      if (e.key === "Tab" && !e.shiftKey && help && nextBlank(ta, ta.selectionEnd)) e.preventDefault();
+    });
+    live();
+    $("#wr-es", v).addEventListener("click", () => { WR.es = !WR.es; render(); });
+    $$("[data-lv]", v).forEach((b) => b.addEventListener("click", () => {
+      const lv = Number(b.dataset.lv); if (lv === WR.level) return;
+      WR.level = lv;
+      if (lv === 1 && !WR.text.trim()) WR.text = frameOf(w);
+      if (lv === 2 && (WR.text === frameOf(w) || !filledText(WR.text))) WR.text = "";
+      render();
+    }));
+    $$("[data-ins]", v).forEach((b) => b.addEventListener("click", () => insertAt(ta, b.dataset.ins)));
+    const bl0 = $("#wr-blank", v); if (bl0) bl0.addEventListener("click", () => nextBlank(ta, ta.selectionEnd));
+    const mic = $("#wr-mic", v); if (mic) mic.addEventListener("click", () => {
+      if (!DICT) return;
+      if (DICT.active()) { DICT.stop().catch(() => {}); return; }
+      dictTarget = ta;
+      DICT.start().catch((e) => { dictTarget = null; if (e && (e.code === "not_granted" || e.code === "unavailable")) mic.hidden = true; });
+    });
+    $("#wr-check", v).addEventListener("click", () => checkWrite(w, v));
+  }
+  async function checkWrite(w, v) {
+    const clean = filledText(WR.text);
+    if (!clean) {
+      const ta = $("#wr-text", v); ta.focus();
+      let n = $("#wr-empty", v);
+      if (!n) { n = document.createElement("p"); n.id = "wr-empty"; n.className = "small notice"; n.setAttribute("role", "status"); ta.after(n); }
+      n.textContent = WR.text.includes("___") ? "Llena por lo menos un hueco (___) con tu respuesta." : "Escribe tu respuesta primero.";
+      return;
+    }
+    const tok = WR;
+    const ks = keyScore(w, clean);
+    WR.grade = { pts: ks.pts, hits: ks.hits, by: "keys", ok: [], missing: [], tip: "", blanks: (WR.text.match(/___/g) || []).length, text: clean };
+    if (aiGrade()) {
+      WR.phase = "grading"; render(); window.scrollTo(0, 0);
+      try {
+        countUse();
+        const r = await SAMPLE.json(gradePrompt(w, clean), { cache: false, ...(tutorMode() === "fable" ? { model: TUTOR_MODEL } : { modelTier: "quick" }) });
+        const pts = Number(r && r.score);
+        const list = (a) => (Array.isArray(a) ? a.slice(0, 3).map((x) => String(x).slice(0, 200)) : []);
+        if (Number.isFinite(pts)) Object.assign(tok.grade, { pts: Math.max(0, Math.min(w.pts, halfRound(pts))), by: "ai", ok: list(r.ok), missing: list(r.missing), tip: String(r.tip || "").slice(0, 300) });
+      } catch (e) { if (e && (e.code === "not_granted" || e.code === "sampling_disabled")) SAMPLE = null; }
+      if (WR !== tok) return;
+    }
+    S.writing ||= {};
+    const rec = (S.writing[w.id] ||= {});
+    const key = WR.level === 2 ? "l2" : "l1";
+    rec[key] = Math.max(rec[key] ?? 0, WR.grade.pts);
+    rec.tries = (rec.tries || 0) + 1; rec.at = Date.now();
+    S.days[dayKey()] = (S.days[dayKey()] || 0) + 1;
+    WR.phase = "done";
+    save(); updateRing();
+    if (route().name === "escribir") { render(); window.scrollTo(0, 0); }
+  }
+  function renderWriteGrading(v, w) {
+    $("#crumb").innerHTML = `<b>Taller</b> · corrigiendo`;
+    v.innerHTML = `<section class="card" style="text-align:center;justify-items:center;padding:2.2rem 1rem"><div class="kicker">Corrigiendo como un profe</div>
+      <p class="glimmer" style="font-size:1.15rem">Claude está revisando tu respuesta (${w.pts} puntos)…</p></section>`;
+  }
+  function renderWriteDone(v, w) {
+    const g = WR.grade, full = g.pts >= w.pts, next = nextWrite(w);
+    const noBecause = verbOf(w) === "explain" && !/\bbecause\b|\bporque\b/i.test(g.text);
+    const noWhile = verbOf(w) === "compare" && /differ/i.test(w.q) && !/\bwhile\b|\bbut\b|\bwhereas\b|\bmientras\b/i.test(g.text);
+    $("#crumb").innerHTML = `<b>Taller</b> · <span class="mono">${g.pts}/${w.pts}</span>`;
+    v.innerHTML = `<div class="hero" style="min-height:auto;padding:1rem 0"><h1 class="hello">${full ? "¡Puntos completos!" : g.pts > 0 ? "¡Vas bien! Ahora mejórala" : "Vamos a mejorarla"}</h1>
+        <p class="hero-sub"><b class="mono">${g.pts}/${w.pts}</b> puntos · ${WR.level === 1 ? "con plantilla" : "sin ayuda"}${g.by === "ai" ? " · corregida por Claude" : " · corrección por palabras clave"}</p></div>
+      <section class="card wq"><p class="wq-q">${esc(w.q)}</p><p class="small"><span class="muted">Tu respuesta:</span> ${esc(g.text)}</p>
+        ${g.by === "ai" ? `${g.ok.length ? `<p class="small"><b>✓ Bien:</b> ${g.ok.map(esc).join(" · ")}</p>` : ""}${g.missing.length ? `<p class="small"><b>Te faltó:</b> ${g.missing.map(esc).join(" · ")}</p>` : ""}${g.tip ? `<p class="small">💡 ${esc(g.tip)}</p>` : ""}` : ""}
+        <div class="kicker">Ideas que pide el profe</div>${keysHtml(w, g.hits)}
+        ${g.blanks ? `<p class="small" style="color:var(--accent)">Dejaste ${g.blanks} ${g.blanks === 1 ? "hueco" : "huecos"} sin llenar: esas frases no cuentan.</p>` : ""}
+        ${noBecause ? `<p class="small">💡 Te piden explicar y no escribiste «because»: así se pierden puntos.</p>` : ""}
+        ${noWhile ? `<p class="small">💡 Para una diferencia, di las dos cosas con «while»: «X has…, while Y…».</p>` : ""}</section>
+      <details class="how" ${full ? "" : "open"}><summary><span class="kicker">Respuesta modelo</span></summary><div class="how-body">${bl(w.model, "p")}</div></details>
+      <div class="row-wrap" style="justify-content:center">
+        ${!full ? `<button type="button" class="pill primary" id="wr-again">✍️ Mejórala</button>` : ""}
+        ${full && WR.level === 1 ? `<button type="button" class="pill primary" id="wr-solo">Ahora sin ayuda</button>` : ""}
+        ${next ? `<a class="pill ${full && WR.level === 2 ? "primary" : ""}" href="#escribir-${next.id}">Siguiente pregunta →</a>` : ""}
+        ${TTS ? `<button type="button" class="pill" id="wr-hear">🔊 Oír la modelo en inglés</button>` : ""}
+        <a class="pill" href="#taller">Volver al taller</a></div>`;
+    const ag = $("#wr-again", v); if (ag) ag.addEventListener("click", () => { WR.prev = g.pts; WR.phase = "write"; render(); window.scrollTo(0, 0); });
+    const so = $("#wr-solo", v); if (so) so.addEventListener("click", () => { WR.level = 2; WR.text = ""; WR.prev = null; WR.phase = "write"; render(); window.scrollTo(0, 0); });
+    const he = $("#wr-hear", v); if (he) he.addEventListener("click", () => say([{ text: w.model[1], language: "en" }]));
+  }
+
+  /* ================= Palabras del examen: escribir el término exacto en inglés =================
+     Sale de los pareos: ves la palabra en español y la definición, y escribes el término en inglés.
+     Exacta → sube de nivel; casi (1 letra) → revisa la ortografía; mal → te la vuelvo a preguntar al final. */
+  const WORDS = [];
+  { const seen = new Set(); CONTENT.pareos.forEach((p) => p.pairs.forEach((x) => { if (!seen.has(x[0])) { seen.add(x[0]); WORDS.push({ en: x[0], es: x[1], def: x[2], mod: p.mod, set: p.es }); } })); }
+  let WD = null, wordsMod = null;
+  const wLevel = (x) => (S.words || {})[x.en] || 0;
+  const wordsOf = (mod) => WORDS.filter((x) => !mod || x.mod === mod);
+  const wordsDone = (mod) => { const l = wordsOf(mod); return l.filter((x) => wLevel(x) >= 2).length >= Math.min(20, Math.ceil(l.length / 2)); };
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 3;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  // «A horizon (topsoil)»: vale «A horizon», «topsoil» o todo junto. «The» al inicio no importa.
+  function judgeWord(x, typed) {
+    const t = norm(typed).replace(/^the /, "");
+    if (!t) return "bad";
+    const inner = (x.en.match(/\(([^)]*)\)/) || [])[1];
+    const alts = [x.en, x.en.replace(/\s*\(.*\)/, ""), inner].filter(Boolean).map((s) => norm(s).replace(/^the /, ""));
+    if (alts.includes(t)) return "ok";
+    return alts.some((a) => lev(t, a) <= (a.length >= 8 ? 2 : 1)) ? "almost" : "bad";
+  }
+  const hintOf = (en) => en.replace(/\s*\(.*\)/, "").split(" ").map((p) => p[0] + p.slice(1).replace(/[A-Za-z]/g, "_")).join("  ");
+  function startWords() {
+    const pool = shuffle(wordsOf(wordsMod)).sort((a, b) => wLevel(a) - wLevel(b)).slice(0, 10);
+    WD = { qs: pool, n0: pool.length, i: 0, state: null, typed: "", ok: 0, help: false, hint: false, again: new Set(), miss: [] };
+  }
+  function renderWords(v) {
+    if (!WD) startWords();
+    const x = WD.qs[WD.i];
+    if (!x) return renderWordsDone(v);
+    $("#crumb").innerHTML = `<b>Palabras del examen</b> · <span class="mono">${Math.min(WD.i + 1, WD.qs.length)}/${WD.qs.length}</span>`;
+    $("#ptop").style.width = `${Math.round((100 * WD.i) / WD.qs.length)}%`;
+    const st = WD.state;
+    v.innerHTML = `<article class="qcard"><div class="kicker">${EMOJI[x.mod]} ${esc(x.set)} · escríbela en inglés</div>
+        <p class="q">${esc(x.es)}</p><p class="muted">${esc(x.def)}</p>
+        ${WD.hint && !st ? `<p class="mono wd-hint" aria-label="Pista">${esc(hintOf(x.en))}</p>` : ""}
+        <form class="wd-form" id="wd-form"><input class="field" id="wd-in" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" lang="en" enterkeyhint="done" placeholder="English word…" aria-label="La palabra en inglés" value="${esc(WD.typed)}" ${st ? "readonly" : ""}>${st ? "" : `<button type="submit" class="btn primary">Revisar</button>`}</form>
+        ${st ? "" : `<div class="row-wrap"><button type="button" class="chip" id="wd-hint" ${WD.hint ? "disabled" : ""}>💡 Pista</button>${TTS ? `<button type="button" class="chip" id="wd-hear">🔊 Oírla</button>` : ""}<button type="button" class="link-btn" id="wd-skip">No me la sé</button></div>`}
+      </article>
+      ${st ? `<div class="qsheet ${st === "bad" ? "bad" : "ok"}" role="status"><div class="qsheet-h">${st === "ok" ? "✅ ¡Exacta!" : st === "almost" ? "✏️ Casi: revisa la ortografía" : "◐ Se escribe así"}</div>
+        <p class="wd-ans"><b>${esc(x.en)}</b>${TTS ? ` <button type="button" class="chip" id="wd-hear2" aria-label="Oír ${esc(x.en)}">🔊</button>` : ""}</p>
+        ${st !== "ok" ? `<p class="small muted">Tú: ${esc(WD.typed) || "—"}${WD.again.has(x.en) && WD.qs.indexOf(x, WD.i + 1) > 0 ? " · te la vuelvo a preguntar al final" : ""}</p>` : ""}
+        <button type="button" class="btn primary block" id="wd-next">Continuar</button></div>` : ""}`;
+    const inp = $("#wd-in", v);
+    $("#wd-form", v).addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (WD.state) return;
+      WD.typed = inp.value.trim();
+      if (!WD.typed) { inp.focus(); return; }
+      answerWord(x, judgeWord(x, WD.typed));
+    });
+    const hb = $("#wd-hint", v); if (hb) hb.addEventListener("click", () => { WD.typed = inp.value; WD.hint = true; WD.help = true; render(); });
+    const hear = () => { WD.help = true; say([{ text: x.en.replace(/\s*\(.*\)/, ""), language: "en" }]); };
+    const h1 = $("#wd-hear", v); if (h1) h1.addEventListener("click", () => { WD.typed = inp.value; hear(); inp.focus(); });
+    const h2 = $("#wd-hear2", v); if (h2) h2.addEventListener("click", hear);
+    const sk = $("#wd-skip", v); if (sk) sk.addEventListener("click", () => { WD.typed = inp.value.trim(); answerWord(x, "bad"); });
+    const nx = $("#wd-next", v);
+    if (nx) { nx.addEventListener("click", () => { WD.i++; WD.state = null; WD.typed = ""; WD.help = false; WD.hint = false; render(); window.scrollTo(0, 0); }); nx.focus(); }
+    else if (matchMedia("(hover: hover)").matches) inp.focus();
+  }
+  function answerWord(x, st) {
+    S.words ||= {};
+    const lv = S.words[x.en] || 0;
+    if (st === "ok") { WD.ok++; S.words[x.en] = WD.help ? Math.max(lv, 1) : Math.min(3, lv + 1); }
+    else {
+      S.words[x.en] = st === "almost" ? Math.max(lv, 1) : 0;
+      if (!WD.again.has(x.en)) { WD.again.add(x.en); WD.qs.push(x); }
+      if (!WD.miss.includes(x)) WD.miss.push(x);
+    }
+    WD.state = st;
+    S.days[dayKey()] = (S.days[dayKey()] || 0) + 1;
+    save(); updateRing(); render();
+  }
+  function renderWordsDone(v) {
+    const all = wordsOf(wordsMod), mastered = all.filter((x) => wLevel(x) >= 2).length;
+    $("#crumb").innerHTML = `<b>Palabras del examen</b> · listo`;
+    $("#ptop").style.width = "100%";
+    v.innerHTML = `<div class="hero" style="min-height:auto;padding:1.5rem 0"><div class="mascot">${MASCOT}</div>
+        <h1 class="hello">${WD.ok >= WD.n0 ? "¡Todas exactas!" : "¡Ronda lista!"}</h1>
+        <p class="hero-sub"><b class="mono">${WD.ok}</b> exactas · dominas <b class="mono">${mastered}/${all.length}</b> palabras${wordsMod ? ` de ${esc(MOD[wordsMod].es)}` : ""}</p></div>
+      ${WD.miss.length ? `<section class="card"><div class="kicker">Para repasar</div><ul class="wd-miss">${WD.miss.map((x) => `<li><b>${esc(x.en)}</b> <span class="muted">· ${esc(x.es)}</span></li>`).join("")}</ul></section>` : ""}
+      <div class="focus-pick" role="group" aria-label="Qué palabras">${[["geo", `${EMOJI.geo} Geología`], ["cell", `${EMOJI.cell} La Célula`], ["", "Todas"]].map(([m, l]) => `<button type="button" data-wm="${m}" aria-pressed="${(wordsMod || "") === m}">${l}<small>${wordsOf(m || null).filter((x) => wLevel(x) >= 2).length}/${wordsOf(m || null).length}</small></button>`).join("")}</div>
+      <div class="row-wrap" style="justify-content:center"><button type="button" class="pill primary" id="wd-again">Otra ronda</button><a class="pill" href="#pareo">Practicar pareo</a><a class="pill" href="#plan">Mi plan</a></div>`;
+    $$("[data-wm]", v).forEach((b) => b.addEventListener("click", () => { wordsMod = b.dataset.wm || null; render(); }));
+    $("#wd-again", v).addEventListener("click", () => { WD = null; render(); window.scrollTo(0, 0); });
+  }
 
   /* ================= Identidad sobre notas ================= */
   function identityLine() {
@@ -5431,9 +5831,12 @@ ${text ? text.slice(0, 30000) : "(está en la foto adjunta)"}`;
     claude.use("dictation").then((d) => {
       DICT = d; if (!d) return;
       $("#mic-btn").hidden = false;
-      d.onState(({ state }) => { $("#mic-btn").classList.toggle("on", state !== "idle"); $("#partial").hidden = state === "idle"; if (state === "idle") $("#partial").textContent = ""; measure(); });
+      d.onState(({ state }) => { $("#mic-btn").classList.toggle("on", state !== "idle"); $("#partial").hidden = state === "idle"; if (state === "idle") { $("#partial").textContent = ""; dictTarget = null; } measure(); });
       d.onPartial(({ text }) => { $("#partial").textContent = text; });
-      d.onFinal(({ text }) => { const a = $("#ask"); a.value = a.value ? a.value + text : text.trimStart(); grow(); });
+      d.onFinal(({ text }) => {
+        if (dictTarget && dictTarget.isConnected) { const t = dictTarget; t.value = t.value ? t.value + text : text.trimStart(); t.dispatchEvent(new Event("input")); return; }
+        const a = $("#ask"); a.value = a.value ? a.value + text : text.trimStart(); grow();
+      });
     });
   }
 

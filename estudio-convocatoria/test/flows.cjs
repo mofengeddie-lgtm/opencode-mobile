@@ -178,6 +178,111 @@ const FLOWS = [
     await tap(p, "#finish"); await tap(p, "#finish");
     expect((await text(p, "h1.title")).startsWith("Hoy sacarías"), "«Terminar ya» no termina el simulacro");
   }],
+  ["Taller de respuestas: errores del examen, materias, plantillas y lista de preguntas", async (p) => {
+    await go(p, "taller");
+    expect((await text(p, "h1.title")).includes("Aprende a escribir"), "no abre el taller");
+    expect((await p.$$(".err-list li")).length === 3, "faltan tus 3 errores al escribir");
+    expect((await p.$$(".wlist .wrow")).length >= 10, "faltan preguntas en el taller");
+    await tap(p, '[data-tm="cell"]');
+    expect(await has(p, '.wrow[href="#escribir-c-l3"]'), "no cambia a La Célula");
+    await tap(p, ".how summary");
+    expect((await p.$$(".tpl-f")).length === 5, "faltan las plantillas para memorizar");
+  }],
+  ["Descifra la pregunta: 6 rápidas, resalta la palabra que manda y guarda el récord", async (p) => {
+    await go(p, "descifra");
+    for (let k = 0; k < 6; k++) {
+      await p.keyboard.press("2"); await settle(p);
+      expect(await has(p, ".qsheet"), "no muestra qué pide la pregunta");
+      expect(await has(p, ".qcard mark"), "no resalta la palabra que manda");
+      await tap(p, "#dec-next");
+    }
+    expect(await has(p, "#dec-again"), "Descifra no termina");
+    expect(((await store(p)).decode || {}).n === 1, "no se guardó el récord");
+    await tap(p, "#dec-again");
+    expect(await has(p, "[data-dv]:not([disabled])"), "«Otra ronda» no empieza de nuevo");
+  }],
+  ["Escribir con plantilla: huecos, conectores, ideas en vivo, corrección escapada y «Mejórala»", async (p) => {
+    await go(p, "escribir-c-s3");
+    const val = () => p.$eval("#wr-text", (e) => e.value);
+    expect((await val()).includes("___"), "la plantilla no aparece");
+    expect((await text(p, "#wr-pts")).startsWith("≈ 0/"), "la plantilla sola da puntos");
+    await p.$eval("#wr-text", (e) => { e.focus(); e.setSelectionRange(0, 0); }); await p.keyboard.press("Tab");
+    expect((await p.$eval("#wr-text", (e) => e.value.slice(e.selectionStart, e.selectionEnd))) === "___", "Tab no selecciona el siguiente hueco");
+    await p.keyboard.type("they are asexual");
+    expect((await val()).includes("both they are asexual"), "no se escribe encima del hueco");
+    expect((await p.$$(".wr-keys li.hit")).length >= 1, "las ideas no se marcan en vivo");
+    await tap(p, '[data-ins="while"]');
+    expect((await val()).includes("while"), "el conector no se inserta");
+    await tap(p, "#wr-check"); await p.waitForTimeout(300); await settle(p);
+    expect(await has(p, "#wr-again"), "no muestra el resultado con «Mejórala»");
+    expect((await text(p, ".hero-sub")).includes("Claude"), "Claude no corrigió la respuesta");
+    expect(!(await p.evaluate(() => window.__xss)), "¡se ejecutó HTML de la corrección!");
+    expect(typeof (((await store(p)).writing || {})["c-s3"] || {}).l1 === "number", "no se guardó la nota");
+    expect((await p.evaluate(() => window.__mock.calls.json.at(-1).model)) === "claude-fable-5-2", "la corrección no usa el modelo del tutor");
+    await tap(p, "#wr-again");
+    expect((await text(p, "#view .notice")).includes("Antes sacaste"), "«Mejórala» no recuerda la nota anterior");
+    expect((await val()).includes("asexual"), "«Mejórala» borró lo que escribiste");
+  }],
+  ["Escribir sin ayuda (sin Claude): sin pistas, corrección por palabras clave y nota guardada", async (p) => {
+    await go(p, "escribir-g-s7");
+    await tap(p, '[data-lv="2"]');
+    expect(!(await has(p, ".wr-keys")), "«Sin ayuda» sigue mostrando las ideas");
+    expect(!(await p.$eval("#wr-text", (e) => e.value)), "«Sin ayuda» deja la plantilla");
+    await tap(p, "#wr-check");
+    expect(await has(p, "#wr-empty"), "deja revisar una respuesta vacía");
+    await p.fill("#wr-text", "Weathering breaks rocks into pieces in place, while erosion moves the pieces to another place.");
+    await p.keyboard.press("Control+Enter"); await settle(p);
+    expect((await text(p, ".hero-sub")).includes("palabras clave"), "sin Claude no corrige por palabras clave");
+    expect((await p.$$(".wr-keys li.hit")).length >= 2, "no reconoce las ideas correctas");
+    expect((((await store(p)).writing || {})["g-s7"] || {}).l2 === 2, "no se guardó la nota sin ayuda");
+    expect(await has(p, 'a.pill[href^="#escribir-"]'), "no ofrece la siguiente pregunta");
+  }, { caps: [] }],
+  ["Palabras del examen: exacta, casi (ortografía), pista, oír, repetir al final y guardar", async (p) => {
+    await go(p, "palabras");
+    expect((await p.$$("#wd-in")).length === 1, "no aparece dónde escribir la palabra");
+    await tap(p, "#wd-hint");
+    expect(/_/.test(await text(p, ".wd-hint")), "la pista no muestra la primera letra");
+    await tap(p, "#wd-hear");
+    expect((await p.evaluate(() => window.__mock.calls.tts.length)) >= 1, "«Oírla» no habla");
+    await tap(p, "#wd-skip");
+    expect((await text(p, ".qsheet-h")).includes("Se escribe así"), "«No me la sé» no muestra la palabra");
+    const ans = (await text(p, ".wd-ans b"));
+    await tap(p, "#wd-next");
+    const total = (await text(p, "#crumb")).match(/\/(\d+)/)[1];
+    expect(total === "11", `la palabra fallada no se repite al final (${total})`);
+    let exact = false;
+    for (let k = 0; k < 30 && (await has(p, "#wd-in:not([readonly])")); k++) {
+      const isIt = (await text(p, "#crumb")).startsWith("Palabras del examen · 11/");
+      await p.fill("#wd-in", isIt ? ans : k === 0 ? "zzzz" : "x"); await p.keyboard.press("Enter"); await settle(p);
+      expect(await has(p, ".qsheet"), "no corrige la palabra");
+      if (isIt) { expect((await text(p, ".qsheet-h")).includes("Exacta"), `no acepta la palabra exacta (${ans})`); exact = true; }
+      await tap(p, "#wd-next");
+    }
+    expect(exact, "la palabra fallada no volvió al final de la ronda");
+    expect(await has(p, "#wd-again"), "la ronda no termina");
+    expect(Object.keys((await store(p)).words || {}).length >= 10, "no se guardó tu avance de palabras");
+    expect((await text(p, ".wd-miss")).includes(ans), "la palabra fallada no sale en «Para repasar»");
+    await tap(p, '[data-wm="cell"]');
+    expect((await p.$eval('[data-wm="cell"]', (e) => e.getAttribute("aria-pressed"))) === "true", "no se puede elegir La Célula");
+  }],
+  ["Palabras: avisa «Casi» si solo falla una letra de la ortografía", async (p) => {
+    await go(p, "palabras");
+    const pairs = await p.evaluate(() => [...document.querySelectorAll(".qcard .q")].map((e) => e.textContent));
+    expect(pairs.length === 1, "no muestra la palabra en español");
+    await tap(p, "#wd-skip");
+    const en = await text(p, ".wd-ans b");
+    await tap(p, "#wd-next");
+    // Avanza hasta que vuelva la palabra fallada (al final) y la escribe con un error y luego exacta en otra ronda.
+    for (let k = 0; k < 30 && (await has(p, "#wd-in:not([readonly])")); k++) {
+      const isIt = (await p.evaluate(() => document.querySelector("#crumb").textContent)).startsWith("Palabras del examen · 11/");
+      const base = en.replace(/\s*\(.*\)/, "");
+      await p.fill("#wd-in", isIt ? base.slice(0, -1) + (base.endsWith("e") ? "a" : "e") : "nada");
+      await p.keyboard.press("Enter"); await settle(p);
+      if (isIt) expect((await text(p, ".qsheet-h")).includes("Casi"), `no avisa de la ortografía (${base})`);
+      await tap(p, "#wd-next");
+    }
+    expect(await has(p, "#wd-again"), "la ronda no termina");
+  }],
   ["Simulador bajo presión: saltar, cambiar, nota, mapa, por qué fallaste y enlaces a lecciones", async (p) => {
     await go(p, "simulacro");
     await tap(p, "#go");
