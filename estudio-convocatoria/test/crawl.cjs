@@ -29,9 +29,9 @@ async function collect(page) {
 function validHash(h, topics) {
   if (!h.startsWith("#")) return true;
   const x = h.slice(1);
-  const plain = ["hoy", "sesion", "simulacro", "panico", "subir", "tutor", "pasado", "examen", "temario", "pareo", "completo"];
+  const plain = ["hoy", "sesion", "simulacro", "panico", "subir", "tutor", "pasado", "examen", "temario", "pareo", "completo", "plan"];
   if (plain.includes(x)) return true;
-  for (const pre of ["t-", "guia-", "pasado-"]) if (x.startsWith(pre)) return topics.includes(x.slice(pre.length));
+  for (const pre of ["t-", "guia-", "pasado-", "quiz-"]) if (x.startsWith(pre)) return topics.includes(x.slice(pre.length));
   return x === "";
 }
 
@@ -96,7 +96,7 @@ async function run(browser, { vp, scheme, label, allTopics }, log) {
   await settle(page);
   const topics = await page.evaluate(() => CONTENT.topics.map((t) => t.id));
   const routes = [
-    ["hoy"], ["temario"], ["pareo"], ["completo", { max: 90 }], ["simulacro", { max: 90 }], ["panico"], ["subir"], ["tutor"], ["pasado"], ["pasado-capas"], ["examen"],
+    ["hoy"], ["plan"], ["quiz-capas", { max: 60 }], ["quiz-organelos", { max: 60 }], ["temario"], ["pareo"], ["completo", { max: 90 }], ["simulacro", { max: 90 }], ["panico"], ["subir"], ["tutor"], ["pasado"], ["pasado-capas"], ["examen"],
     ["sesion", { setup: async (p) => { await go(p, "hoy"); await p.click("#hero-start"); await settle(p); const r = await p.$("#ready"); if (r) { await r.click(); await settle(p); } }, max: 60 }],
     ...["capas", "organelos", "teoria", "comparacion"].map((id) => [`guia-${id}`, { max: 60 }]),
     ...(allTopics ? topics : ["capas", "organelos", "teoria", "comparacion", "suelo"]).map((id) => [`t-${id}`]),

@@ -113,6 +113,71 @@ const FLOWS = [
     await tap(p, '#sugg [data-sugg="diagrama"]'); await p.waitForTimeout(450); await settle(p);
     expect((await p.$$("#thread .msg.tu:last-child .dgm-node")).length >= 3, "en modo Ahorro no se armó el diagrama con los pasos del tema");
   }],
+  ["Mi plan: camino de pasos, nota objetivo, nota prevista y «Seguir el plan»", async (p) => {
+    await go(p, "hoy");
+    expect((await text(p, ".say")).includes("Tú puedes"), "la mascota no da ánimo en la portada");
+    expect(/\d/.test(await text(p, "#streak-n")) && /\d/.test(await text(p, "#xp-n")), "faltan los contadores 🔥 y ⚡");
+    await tap(p, "#follow-plan");
+    expect((await p.evaluate(() => location.hash)).startsWith("#guia-"), "«Seguir el plan» no abrió el primer paso (lección)");
+    await go(p, "plan");
+    const n = (await p.$$(".pnode")).length;
+    expect(n >= 20, `el camino tiene muy pocos pasos (${n})`);
+    expect((await p.$$(".pnode.now")).length === 1, "no se marca el paso actual");
+    const g0 = await text(p, "#goal-btn"); await tap(p, "#goal-btn");
+    expect((await text(p, "#goal-btn")) !== g0, "no se puede cambiar la nota objetivo");
+    await tap(p, "#pred");
+    expect(!(await p.$eval("#pred-detail", (e) => e.hidden)), "«Toca para ver qué puedes mejorar» no muestra nada");
+    const m0 = await text(p, "#path-mod"); await tap(p, "#path-mod");
+    expect((await text(p, "#path-mod")) !== m0, "no se puede cambiar de materia en el camino");
+    await tap(p, ".pnode button >> nth=3");
+    expect((await p.evaluate(() => location.hash)).startsWith("#quiz-"), "el paso «Quiz» no abre el quiz");
+  }],
+  ["Quiz a tu medida: panel ¡Bien!/Casi, ¿Por qué?, Continuar y guarda el resultado", async (p) => {
+    await go(p, "quiz-capas");
+    let total = 0;
+    for (let k = 0; k < 8 && (await has(p, "[data-qo]:not([disabled])")); k++) {
+      await tap(p, "[data-qo] >> nth=0");
+      expect(await has(p, ".qsheet"), "no aparece el panel de respuesta");
+      if (await has(p, "#qz-why")) { await tap(p, "#qz-why"); expect((await text(p, ".qsheet")).length > 20, "«¿Por qué?» no explica"); }
+      await tap(p, "#qz-next"); total++;
+    }
+    expect(total >= 4, `el quiz tiene muy pocas preguntas (${total})`);
+    expect((await has(p, "#qz-plan")) || (await has(p, "#qz-again")), "el final del quiz no ofrece seguir o repetir");
+    expect(typeof ((await store(p)).quiz || {}).capas === "number", "no se guardó el resultado del quiz");
+  }],
+  ["Escanear: elegir «Traducir», tomar la foto y que el tutor la reciba", async (p) => {
+    await go(p, "tutor");
+    await tap(p, "#plus-btn");
+    await tap(p, "#pop button >> text=Escanear");
+    const [chooser] = await Promise.all([p.waitForEvent("filechooser", { timeout: 3000 }), p.click("#pop button >> text=Traducir")]);
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    await chooser.setFiles({ name: "apuntes.png", mimeType: "image/png", buffer: png });
+    await p.waitForTimeout(500); await settle(p);
+    const last = await p.evaluate(() => window.__mock.calls.sample.at(-1));
+    expect(last && /Traduce/.test(last.last), "el tutor no recibió la orden de traducir la foto");
+    expect((await p.$$eval("#thread .msg.me", (e) => e.at(-1).textContent)).includes("foto"), "el mensaje no muestra la foto adjunta");
+  }],
+  ["Tutor: fuente «Basado en tu temario» y cuántas veces usaste Claude hoy", async (p) => {
+    await go(p, "t-capas");
+    await send(p, "¿Qué es la litosfera?", 600);
+    expect((await text(p, "#thread .msg.tu:last-child")).includes("Basado en tu temario"), "falta la etiqueta de la fuente");
+    await tap(p, "#model-chip");
+    expect(/hoy usaste Claude [1-9]/.test(await text(p, "#pop")), "el menú no muestra cuántas veces usaste Claude hoy");
+  }],
+  ["Simulacro con navegador de preguntas: marcar ⚑, saltar a otra y volver", async (p) => {
+    await go(p, "simulacro");
+    await tap(p, "#go");
+    expect((await p.$$(".simnav .nv")).length === 20, "el navegador no muestra las 20 preguntas");
+    await tap(p, "#flag");
+    expect((await p.$$(".simnav .nv.flag")).length === 1, "no se marcó la pregunta para revisar");
+    await tap(p, '.simnav [data-nv="5"]');
+    expect((await text(p, "#crumb")).includes("6/20"), "no saltó a la pregunta 6");
+    await tap(p, '.opts [data-k="0"]');
+    await tap(p, '.simnav [data-nv="0"]');
+    expect((await p.$$(".simnav .nv.ans")).length === 1, "la respuesta de la pregunta 6 no quedó guardada");
+    await tap(p, "#finish"); await tap(p, "#finish");
+    expect((await text(p, "h1.title")).startsWith("Hoy sacarías"), "«Terminar ya» no termina el simulacro");
+  }],
   ["Simulador bajo presión: saltar, cambiar, nota, mapa, por qué fallaste y enlaces a lecciones", async (p) => {
     await go(p, "simulacro");
     await tap(p, "#go");

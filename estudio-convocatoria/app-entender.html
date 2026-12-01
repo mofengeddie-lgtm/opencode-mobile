@@ -182,7 +182,7 @@ body.focus .menu-btn { display: none; }
 .answer { border-top: 1px dashed var(--line); padding-top: .85rem; display: grid; gap: .6rem; }
 .answer .a { font-size: 1.08rem; font-weight: 600; }
 .answer .a .en { font-weight: 400; }
-.actions { position: sticky; bottom: calc(var(--composer-h) + .5rem); display: grid; gap: .5rem; padding-top: .5rem; background: linear-gradient(to bottom, transparent, var(--bg) 35%); }
+.actions { position: sticky; bottom: var(--composer-h); display: grid; gap: .5rem; padding: .5rem 0; background: linear-gradient(to bottom, transparent, var(--bg) 35%); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .two .btn { min-height: 56px; font-size: 1.02rem; }
 .err-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
@@ -499,6 +499,53 @@ body.warm::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 .dgm.mapa { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .45rem; }
 .dgm.mapa .dgm-title { grid-column: 1 / -1; justify-self: center; background: var(--ink); color: var(--bg); border-radius: 999px; padding: .4rem 1rem; }
 
+/* Mi plan para el examen (camino de pasos) */
+.stat-pill { display: inline-flex; align-items: center; gap: .25rem; height: 36px; padding: 0 .6rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; font-size: .9rem; }
+.stat-pill b { font-weight: 600; }
+@media (max-width: 420px) { #xp-pill { display: none; } }
+.say { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: .7rem 1.1rem; font-family: var(--font-title); font-size: 1.25rem; font-weight: 600; max-width: 30ch; }
+.say::before { content: ""; position: absolute; top: -8px; left: 50%; width: 14px; height: 14px; background: var(--surface); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: translateX(-50%) rotate(45deg); }
+.pill.big { font-size: 1.05rem; padding: .8rem 1.4rem; min-height: 52px; }
+.path-head { display: flex; gap: .8rem; align-items: center; }
+.subj { border: 0; background: none; padding: 0; font: 700 1.5rem var(--font-title); color: var(--ink); display: inline-flex; gap: .4rem; align-items: center; min-height: 44px; }
+.path-meta { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; color: var(--muted); font-size: .9rem; }
+.path-meta .link-btn { padding: 0; font-size: .9rem; }
+.pred { width: 100%; text-align: left; border: 1.5px solid transparent; border-radius: 18px; padding: .85rem 1rem; display: grid; gap: .15rem; color: var(--ink); background: linear-gradient(var(--accent-soft), var(--accent-soft)) padding-box, linear-gradient(90deg, var(--g1), var(--g2), var(--g3)) border-box; font-size: 1.05rem; }
+.pred small { color: var(--muted); font-size: .82rem; }
+.path-wrap { display: grid; gap: .4rem; }
+.unit { display: grid; gap: .4rem; }
+.unit-h { display: flex; justify-content: space-between; gap: .6rem; align-items: center; color: var(--muted); font-weight: 600; font-size: .9rem; border-top: 1px solid var(--line); padding-top: .7rem; margin-top: .3rem; }
+.path { list-style: none; margin: 0; padding: .2rem 0 .4rem; display: grid; gap: .55rem; }
+.pnode:nth-child(4n+2) { margin-left: 2.6rem; }
+.pnode:nth-child(4n+3) { margin-left: 4.4rem; }
+.pnode:nth-child(4n) { margin-left: 2.6rem; }
+.pnode button { border: 0; background: none; padding: 0; display: inline-flex; align-items: center; gap: .8rem; text-align: left; color: var(--muted); min-height: 56px; }
+.pdot { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 1.35rem; background: var(--surface); border: 2px solid var(--line); flex: none; }
+.plabel { display: grid; font-weight: 600; font-size: .98rem; }
+.plabel small { color: var(--accent); font: 600 .72rem var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.pnode.done .pdot { background: var(--good-soft); border-color: var(--good); color: var(--good); font-weight: 700; }
+.pnode.done button { color: var(--ink); }
+.pnode.now .pdot { width: 66px; height: 66px; border: 3px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, var(--g1), var(--g2), var(--g3)) border-box; box-shadow: 0 0 0 6px var(--accent-soft); }
+.pnode.now button { color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) { .pnode.now .pdot { animation: pulse 2s ease-in-out infinite; } @keyframes pulse { 50% { box-shadow: 0 0 0 10px var(--accent-soft); } } }
+/* Quiz a tu medida: panel de respuesta abajo */
+.qsheet { position: sticky; bottom: calc(var(--composer-h) + .5rem); border-radius: 20px; padding: .9rem 1rem; display: grid; gap: .6rem; border: 1px solid var(--line); box-shadow: 0 -8px 30px rgb(0 0 0 / .12); }
+.qsheet.ok { background: var(--good-soft); border-color: var(--good); }
+.qsheet.bad { background: var(--accent-soft); border-color: var(--accent); }
+.qsheet-h { font-weight: 700; font-size: 1.1rem; }
+/* Simulacro: navegador de preguntas */
+.simnav { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
+.simnav .nv { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font: 600 .78rem var(--font-mono); color: var(--muted); padding: 0; }
+.simnav .nv.ans { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.simnav .nv.flag { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.simnav .nv.cur { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+/* Texto del tutor con formato */
+.rt-list { margin: .2rem 0; padding-left: 1.2rem; display: grid; gap: .2rem; }
+.rt-h { font-weight: 700; margin-top: .3rem; }
+.rt-gap { height: .45rem; }
+.tu-body:has(.rt-p, .rt-list) { white-space: normal; }
+.chip.src { color: var(--muted); }
+
 /* Examen pasado: tus fallos */
 .past { gap: .55rem; }
 .past .q { font-family: var(--font-title); font-size: 1.1rem; line-height: 1.35; }
@@ -566,6 +613,8 @@ details.all-topics { display: block; }
       <div class="crumb" id="crumb"></div>
       <span class="timer mono" id="timer" hidden></span>
       <div class="top-actions">
+        <a class="stat-pill" id="xp-pill" href="#plan" title="Respuestas de hoy"><span aria-hidden="true">⚡</span><b class="mono" id="xp-n">0</b></a>
+        <a class="stat-pill" id="streak-pill" href="#plan" title="Racha de días"><span aria-hidden="true">🔥</span><b class="mono" id="streak-n">0</b></a>
         <button type="button" class="icon-btn round" id="theme-btn" aria-label="Cambiar a modo oscuro" title="Claro / Oscuro">🌙</button>
         <a class="ring-btn" id="ring-btn" href="#hoy" aria-label="Tu avance total" title="Tu avance total"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14.5" fill="none" stroke="var(--line)" stroke-width="3"/><circle id="ring-arc" cx="18" cy="18" r="14.5" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg><span class="mono" id="ring-n">0</span></a>
       </div>
@@ -2644,7 +2693,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
   /* ================= Estado y guardado ================= */
   const KEY = "entender7:v1";
   const blank = () => ({ v: 1, cards: {}, feyn: {}, seen: {}, checkin: null, mode: "ratitos", hist: {}, days: {}, sims: [], life: false, log: [], lastVisit: 0, updatedAt: 0,
-    custom: [], cal: {}, calTime: "16:00", calm: false, voice: false, focus: "plan", imgMiss: {}, pastOk: {}, tutorMode: "fable", eve: {}, onlySyl: true, pareo: {}, fulls: [], blind: {}, tutorStyle: "explica", styleSet: null });
+    custom: [], cal: {}, calTime: "16:00", calm: false, voice: false, focus: "plan", imgMiss: {}, pastOk: {}, tutorMode: "fable", eve: {}, onlySyl: true, pareo: {}, fulls: [], blind: {}, tutorStyle: "explica", styleSet: null, goal: 80, quiz: {}, guided: {}, usage: null });
   const loadLocal = () => { try { const raw = localStorage.getItem(KEY); if (raw) return Object.assign(blank(), JSON.parse(raw)); } catch { /* sin almacenamiento */ } return blank(); };
   let S = loadLocal();
   syncCustom();
@@ -2839,7 +2888,8 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     if (h.startsWith("t-") && TOPIC[h.slice(2)]) return { name: "topic", id: h.slice(2) };
     if (h.startsWith("guia-") && TOPIC[h.slice(5)]) return { name: "guia", id: h.slice(5) };
     if (h.startsWith("pasado-") && TOPIC[h.slice(7)]) return { name: "pasado", tid: h.slice(7) };
-    if (["hoy", "sesion", "simulacro", "panico", "subir", "tutor", "pasado", "examen", "pareo", "completo", "temario"].includes(h)) return { name: h };
+    if (h.startsWith("quiz-") && TOPIC[h.slice(5)]) return { name: "quiz", id: h.slice(5) };
+    if (["hoy", "sesion", "simulacro", "panico", "subir", "tutor", "pasado", "examen", "pareo", "completo", "temario", "plan"].includes(h)) return { name: h };
     return { name: "hoy" };
   }
   let ctxTopic = null, ctxManual = false;
@@ -2854,7 +2904,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     document.body.classList.toggle("focus", r.name === "sesion" || examRun);
     document.body.classList.toggle("exam-mode", examRun);
     // El tema del tutor: el del tema abierto o la sesión; en la conversación se mantiene; en otras pantallas vuelve a «todo» salvo que lo hayas elegido.
-    if (r.name === "topic" || r.name === "guia") { ctxTopic = r.id; ctxManual = false; }
+    if (r.name === "topic" || r.name === "guia" || r.name === "quiz") { ctxTopic = r.id; ctxManual = false; }
     else if (r.name === "sesion" && SES) ctxTopic = ITEM[SES.current()]?.topic || ctxTopic;
     else if (r.name !== "tutor" && !ctxManual) ctxTopic = null;
     renderSide(r); renderCtx(); updateRing(); applyWarm();
@@ -2867,6 +2917,8 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     else if (r.name === "guia") renderGuide(v, TOPIC[r.id]);
     else if (r.name === "pasado") { pastTopicF = r.tid || null; renderPast(v); }
     else if (r.name === "examen") renderExamDay(v);
+    else if (r.name === "plan") renderPlan(v);
+    else if (r.name === "quiz") renderQuiz(v, TOPIC[r.id]);
     else if (r.name === "pareo") renderPareo(v);
     else if (r.name === "completo") renderFull(v);
     else if (r.name === "temario") renderSyl(v);
@@ -2907,6 +2959,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
           <a class="side-link" href="#simulacro" ${curAttr("simulacro")}>Simulacro rápido</a>
           <a class="side-link" href="#pareo" ${curAttr("pareo")}>Pareo</a>
           <a class="side-link" href="#panico" ${curAttr("panico")}>Modo Pánico</a>
+          <a class="side-link" href="#plan" ${curAttr("plan")}>🗺 Mi plan para el examen</a>
           <a class="side-link" href="#guia-${nextGuideTopic()}" ${r.name === "guia" ? 'aria-current="page"' : ""}>✨ Aprender guiado</a>
           <a class="side-link" href="#examen" ${curAttr("examen")}>🎯 Noche antes y examen</a>
           <a class="side-link" href="#pasado" ${curAttr("pasado")}>Examen pasado<span class="kicker">${pastLeft() || "✓"}</span></a>
@@ -2974,6 +3027,9 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     $("#ring-arc").setAttribute("stroke-dasharray", `${Math.max(0.5, pct)} 100`);
     $("#ring-n").textContent = pct;
     $("#ring-btn").setAttribute("aria-label", `Tu avance total: ${pct} %`);
+    const xp = S.days[dayKey()] || 0, sk = streakInfo().n;
+    $("#xp-n").textContent = xp; $("#xp-pill").setAttribute("aria-label", `${xp} respuestas hoy`);
+    $("#streak-n").textContent = sk; $("#streak-pill").setAttribute("aria-label", `Racha de ${sk} ${sk === 1 ? "día" : "días"}`);
   }
   // Nombre para el saludo: se pide a la plataforma al abrir, nunca se guarda.
   let myName = "";
@@ -3013,11 +3069,13 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
       <section class="hero" aria-labelledby="hello">
         <div class="mascot">${MASCOT}</div>
         <h1 class="hello" id="hello"></h1>
-        <p class="hero-sub">${after ? "¿Repasamos para no olvidar?" : "¿Qué estudiamos hoy?"}</p>
+        <div class="say" role="status">${after ? "¿Repasamos para no olvidar?" : days === 0 ? "Hoy es el examen. ¡Tú puedes!" : days === 1 ? "¿Examen mañana? ¡Tú puedes!" : `¿Examen en ${days} días? ¡Tú puedes!`}</div>
+        <button type="button" class="pill primary big" id="follow-plan">Seguir el plan${nextStep() ? ` · ${esc(nextStep().label)}${nextStep().t ? " · " + esc(nextStep().t.es) : ""}` : ""}</button>
         <p class="kicker">${after ? "Después del examen" : days === 0 ? "Hoy es el examen" : `${days} ${days === 1 ? "día" : "días"} para el examen · 4 de diciembre`} · ${esc(fmtDate())}</p>
         <div class="hero-actions">
           ${dayKey() >= "2026-12-02" && dayKey() <= DDAY ? `<a class="pill primary" href="#examen">🎯 ${dayKey() === DDAY ? "Hoy es el examen" : dayKey() === EVE ? "Plan de la noche antes" : "Prepara la noche antes"}</a>` : ""}
-          <a class="pill gem ${dayKey() >= "2026-12-02" && dayKey() <= DDAY ? "" : "primary"}" href="#guia-${nextGuideTopic()}">✨ Aprender: ${esc(TOPIC[nextGuideTopic()].es)}</a>
+          <a class="pill" href="#plan">🗺 Ver mi plan</a>
+          <a class="pill gem" href="#guia-${nextGuideTopic()}">✨ Aprender: ${esc(TOPIC[nextGuideTopic()].es)}</a>
           <button type="button" class="pill" id="hero-start">▶ ${S.focus === "plan" ? (due + quota ? `Repasar · ${due + quota} preguntas` : "Practicar libre") : S.focus === "hard" ? "Repasar · lo difícil" : "Repasar · mis fallos"}</button>
           <a class="pill" href="#pasado">Examen pasado${pastLeft() ? ` · ${pastLeft()}` : ""}</a>
           <a class="pill" href="#completo">Simulacro completo</a>
@@ -3071,6 +3129,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     $$("[data-tg]", v).forEach((b) => b.addEventListener("click", () => { const k = b.dataset.tg; S[k] = !S[k]; save(); render(); }));
     $("#start", v).addEventListener("click", startPlanned);
     $("#hero-start", v).addEventListener("click", startPlanned);
+    $("#follow-plan", v).addEventListener("click", () => runStep(nextStep()));
     const bg = $("#blind-go", v); if (bg) bg.addEventListener("click", () => { const q = buildQueue("blind", 30); if (q.length) startSession("blind", q, 0); });
     // El nombre viene de otra persona/plataforma: siempre como texto.
     $("#hello", v).textContent = myName ? `Hola, ${myName.split(/\s+/)[0]}` : "Hola";
@@ -3614,6 +3673,9 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
       if ($("#ready")) { if (e.key === "Enter" || e.key === " ") click("#ready"); return; }
       if (SES.phase === "q") { if (e.key === "1" || e.key === "ArrowLeft") click("#no"); else if (e.key === "2" || e.key === "ArrowRight") click("#yes"); else if (e.key === "h" || e.key === "H") click("#hint"); }
       else if (SES.phase === "a" && (e.key === "Enter" || e.key === " ")) click("#next");
+    } else if (r === "quiz" && QZ) {
+      if (/^[1-4]$/.test(e.key)) click(`[data-qo="${Number(e.key) - 1}"]`);
+      else if (e.key === "Enter") click("#qz-next");
     } else if (r === "pasado" && PQ) {
       if (!PQ.reveal && (e.key === "Enter" || e.key === " ")) click("#pq-show");
       else if (PQ.reveal && e.key === "1") click("#pq-no");
@@ -3689,6 +3751,7 @@ Escribe 10 preguntas NUEVAS de selección única: 5 de Geología ("geo") y 5 de 
     try {
       const opts = { cache: false, signal: styleCtl.signal };
       if (tutorMode() === "fable") opts.model = TUTOR_MODEL; else opts.modelTier = "quick";
+      countUse();
       const qs = cleanStyle(await SAMPLE.json(prompt, opts));
       if (qs.length < 5) throw { code: "invalid_json" };
       S.styleSet = { date: dayKey(), qs }; save();
@@ -3736,38 +3799,48 @@ Escribe 10 preguntas NUEVAS de selección única: 5 de Geología ("geo") y 5 de 
     }
     if (SIM.phase === "done") return renderSimDone(v);
     const qi = SIM.qs[SIM.i], q = BANK[qi];
-    if (SIM.cur !== qi) { SIM.cur = qi; SIM.t0 = Date.now(); }
+    if (SIM.cur !== qi) { SIM.cur = qi; SIM.t0 = Date.now(); SIM.sel = SIM.ans[qi] === undefined ? null : SIM.ans[qi]; }
     const answered = Object.keys(SIM.ans).length;
+    const left = SIM.qs.length - answered;
     $("#timer").textContent = fmtMs(Math.max(0, SIM.end - Date.now()));
     $("#ptop").style.width = `${Math.round((100 * answered) / SIM.qs.length)}%`;
-    $("#crumb").innerHTML = `<b>Simulacro${SIM.label ? ` · ${esc(SIM.label)}` : ""}</b> · <span class="mono">${answered + 1}/${SIM.qs.length}</span> · ${q.mod === "geo" ? "Geología" : "La Célula"}${SIM.skipped[qi] ? " · saltada" : ""}`;
-    const last = answered + 1 >= SIM.qs.length;
-    v.innerHTML = `<article class="qcard"><p class="q" style="font-size:1.2rem">${q.q}${q.help ? `<span class="es small" style="display:block;font-family:var(--font-body);font-weight:400;color:var(--muted);margin-top:.4rem">${q.help}</span>` : ""}</p>
+    $("#crumb").innerHTML = `<b>Simulacro${SIM.label ? ` · ${esc(SIM.label)}` : ""}</b> · <span class="mono">${SIM.i + 1}/${SIM.qs.length}</span> · ${q.mod === "geo" ? "Geología" : "La Célula"}`;
+    SIM.flags ||= {};
+    // Navegador de preguntas (como en el examen): ✓ respondida, ⚑ marcada para revisar; se puede volver a cualquiera.
+    const nav = SIM.qs.map((x, k) => `<button type="button" class="nv ${k === SIM.i ? "cur" : ""} ${SIM.ans[x] !== undefined ? "ans" : ""} ${SIM.flags[x] ? "flag" : ""}" data-nv="${k}" aria-label="Pregunta ${k + 1}${SIM.ans[x] !== undefined ? ", respondida" : ""}${SIM.flags[x] ? ", marcada para revisar" : ""}" ${k === SIM.i ? 'aria-current="true"' : ""}>${SIM.flags[x] ? "⚑" : SIM.ans[x] !== undefined && k !== SIM.i ? "✓" : k + 1}</button>`).join("");
+    const nextOpen = () => { for (let s = 1; s <= SIM.qs.length; s++) { const k = (SIM.i + s) % SIM.qs.length; if (SIM.ans[SIM.qs[k]] === undefined) return k; } return -1; };
+    const lastOne = left === 0 || (left === 1 && SIM.ans[qi] === undefined && SIM.sel !== null);
+    v.innerHTML = `<nav class="simnav" aria-label="Preguntas del simulacro">${nav}</nav>
+      <article class="qcard"><div class="row-wrap" style="justify-content:space-between"><span class="kicker">Pregunta ${SIM.i + 1}</span><button type="button" class="link-btn" id="flag" aria-pressed="${!!SIM.flags[qi]}">${SIM.flags[qi] ? "⚑ Marcada para revisar" : "⚐ Marcar para revisar"}</button></div>
+      <p class="q" style="font-size:1.2rem">${q.q}${q.help ? `<span class="es small" style="display:block;font-family:var(--font-body);font-weight:400;color:var(--muted);margin-top:.4rem">${q.help}</span>` : ""}</p>
       <div class="opts" role="group" aria-label="Opciones">${q.opts.map((o, k) => `<div class="opt-row ${SIM.cross.includes(k) ? "crossed" : ""}"><button type="button" data-k="${k}" aria-pressed="${SIM.sel === k}"><span>${"abcd"[k]}.</span><span>${o}</span></button><button type="button" class="x" data-x="${k}" aria-pressed="${SIM.cross.includes(k)}" aria-label="Tachar la opción ${"abcd"[k]}" title="Tachar">✕</button></div>`).join("")}</div>
-      <p class="small muted">Tacha (✕) las que sabes que no son. Si no te sale, sáltala y vuelve al final.</p></article>
-      <div class="actions"><div class="two"><button type="button" class="btn" id="skip" ${SIM.skipped[qi] || last ? "disabled" : ""}>Saltar por ahora</button><button type="button" class="btn primary" id="next" ${SIM.sel === null ? "disabled" : ""}>${last ? "Terminar y ver mi nota" : "Siguiente →"}</button></div>
+      <p class="small muted">Tacha (✕) las que sabes que no son. Si no te sale, sáltala: puedes volver con los números de arriba.</p></article>
+      <div class="actions"><div class="two"><button type="button" class="btn" id="skip" ${SIM.sel !== null || left <= 1 ? "disabled" : ""}>Saltar por ahora</button><button type="button" class="btn primary" id="next" ${SIM.sel === null && !lastOne ? "disabled" : ""}>${lastOne && SIM.sel !== null ? "Terminar y ver mi nota" : "Siguiente →"}</button></div>
+        <div class="row-wrap" style="justify-content:space-between"><span class="small muted">${answered} de ${SIM.qs.length} respondidas${Object.values(SIM.flags).filter(Boolean).length ? ` · ${Object.values(SIM.flags).filter(Boolean).length} ⚑` : ""}</span><button type="button" class="link-btn" id="finish">${left ? (SIM.sure ? `¿Seguro? Quedan ${left} sin responder: toca otra vez` : "Terminar ya") : "Terminar"}</button></div>
         <p class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> elegir · <kbd>Enter</kbd> siguiente</p></div>`;
+    const go = (k) => { simLeave(); SIM.i = k; SIM.cross = []; SIM.sure = false; render(); window.scrollTo(0, 0); };
+    $$("[data-nv]", v).forEach((b) => b.addEventListener("click", () => { const k = Number(b.dataset.nv); if (k !== SIM.i) go(k); }));
+    $("#flag", v).addEventListener("click", () => { SIM.flags[qi] = !SIM.flags[qi]; render(); });
     $$("[data-k]", v).forEach((b) => b.addEventListener("click", () => {
       const k = Number(b.dataset.k);
       if (SIM.first[qi] === undefined) SIM.first[qi] = k;
       else if (SIM.sel !== null && SIM.sel !== k) SIM.changes[qi] = (SIM.changes[qi] || 0) + 1;
-      SIM.sel = k; SIM.cross = SIM.cross.filter((x) => x !== k); render();
+      if (SIM.ans[qi] === undefined) SIM.order.push(qi);
+      SIM.sel = k; SIM.ans[qi] = k; SIM.cross = SIM.cross.filter((x) => x !== k); render();
     }));
     $$("[data-x]", v).forEach((b) => b.addEventListener("click", () => {
       const k = Number(b.dataset.x);
       SIM.cross = SIM.cross.includes(k) ? SIM.cross.filter((x) => x !== k) : [...SIM.cross, k];
-      if (SIM.sel === k) SIM.sel = null;
+      if (SIM.sel === k) { SIM.sel = null; delete SIM.ans[qi]; SIM.order = SIM.order.filter((x) => x !== qi); }
       render();
     }));
-    $("#skip", v).addEventListener("click", () => {
-      simLeave(); SIM.skipped[qi] = true; SIM.sel = null; SIM.cross = [];
-      SIM.qs.splice(SIM.i, 1); SIM.qs.push(qi);
-      render(); window.scrollTo(0, 0);
-    });
+    $("#skip", v).addEventListener("click", () => { SIM.skipped[qi] = true; const k = nextOpen(); if (k >= 0 && k !== SIM.i) go(k); });
     $("#next", v).addEventListener("click", () => {
-      simLeave(); SIM.ans[qi] = SIM.sel; SIM.order.push(qi); SIM.sel = null; SIM.cross = []; SIM.i++;
-      if (SIM.i >= SIM.qs.length) finishSim(); else { render(); window.scrollTo(0, 0); }
+      const k = nextOpen();
+      if (k < 0 || (k === SIM.i && SIM.ans[qi] !== undefined)) { simLeave(); finishSim(); return; }
+      go(SIM.i + 1 < SIM.qs.length && SIM.ans[SIM.qs[SIM.i + 1]] === undefined ? SIM.i + 1 : k);
     });
+    $("#finish", v).addEventListener("click", () => { if (left && !SIM.sure) { SIM.sure = true; render(); return; } simLeave(); finishSim(); });
   }
   function finishSim() {
     if (!SIM || SIM.phase !== "run") return;
@@ -3776,7 +3849,8 @@ Escribe 10 preguntas NUEVAS de selección única: 5 de Geología ("geo") y 5 de 
     SIM.qs.forEach((qi) => { if (SIM.ans[qi] === undefined) { SIM.ans[qi] = -1; SIM.order.push(qi); } });
     SIM.score = SIM.qs.filter((qi) => BANK[qi].ans === SIM.ans[qi]).length;
     SIM.phase = "done";
-    S.sims.push({ date: dayKey(), score: SIM.score, total: SIM.qs.length, label: SIM.label || "" });
+    const by = {}; ["geo", "cell"].forEach((m) => { const ks = SIM.qs.filter((qi) => BANK[qi].mod === m); by[m] = [ks.filter((qi) => BANK[qi].ans === SIM.ans[qi]).length, ks.length]; });
+    S.sims.push({ date: dayKey(), score: SIM.score, total: SIM.qs.length, label: SIM.label || "", by: SIM.label ? undefined : by });
     if (S.sims.length > 20) S.sims.shift();
     SIM.rec = S.sims[S.sims.length - 1];
     save(); render();
@@ -4099,12 +4173,15 @@ Responde SOLO con JSON: {"score": número de 0 a ${w.pts} en pasos de 0.5, "ok":
     const pop = $("#pop"); if (pop.hidden) return;
     pop.hidden = true; const a = document.getElementById(pop.dataset.for); if (a) a.setAttribute("aria-expanded", "false");
   }
-  document.addEventListener("click", (e) => { if (!e.target.closest("#pop, #plus-btn, #ctx, #model-chip")) closePop(); });
+  // Cerrar el menú al tocar fuera. Si el botón tocado ya no existe (un menú abrió otro), no es «fuera».
+  document.addEventListener("click", (e) => { if (e.target.isConnected && !e.target.closest("#pop, #plus-btn, #ctx, #model-chip")) closePop(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePop(); });
   $("#plus-btn").addEventListener("click", (e) => {
     const t = ctxTopic ? TOPIC[ctxTopic] : null;
     const items = [];
-    if (IMG && SAMPLE) items.push({ icon: "📷", label: "Foto para el tutor", run: () => $("#photo").click() });
+    items.push({ icon: "📷", label: "Escanear: explicar, traducir, resumir…", run: () => openScan($("#plus-btn")) });
+    if (IMG && SAMPLE) items.push({ icon: "🖼", label: "Foto para el tutor", run: () => $("#photo").click() });
+    items.push({ icon: "🗺", label: "Mi plan para el examen", run: () => { location.hash = "plan"; } });
     if (DICT) items.push({ icon: "🎙", label: "Dictar con mi voz", run: () => $("#mic-btn").click() });
     items.push({ icon: "📄", label: "Subir y Entender (apuntes → tema)", run: () => { location.hash = "subir"; } });
     items.push({ icon: "✨", label: `Lección guiada: ${(t || TOPIC[nextGuideTopic()]).es}`, run: () => { location.hash = "guia-" + (t ? t.id : nextGuideTopic()); } });
@@ -4124,7 +4201,7 @@ Responde SOLO con JSON: {"score": número de 0 a ${w.pts} en pasos de 0.5, "ok":
     openPop(e.currentTarget, items);
   });
   $("#model-chip").addEventListener("click", (e) => {
-    const items = [{ h: "Modo del tutor" }, ...Object.entries(TUTOR_MODES).map(([k, mm]) => ({ icon: mm.icon, label: `${mm.label} — ${mm.note}`, checked: tutorMode() === k, run: () => { S.tutorMode = k; save(); renderCtx(); if (route().name === "tutor") render(); } }))];
+    const items = [{ h: `Modo del tutor · hoy usaste Claude ${usesToday()} ${usesToday() === 1 ? "vez" : "veces"}` }, ...Object.entries(TUTOR_MODES).map(([k, mm]) => ({ icon: mm.icon, label: `${mm.label} — ${mm.note}`, checked: tutorMode() === k, run: () => { S.tutorMode = k; save(); renderCtx(); if (route().name === "tutor") render(); } }))];
     openPop(e.currentTarget, items);
   });
   $("#mode-chip").addEventListener("click", () => {
@@ -4164,7 +4241,7 @@ Responde SOLO con JSON: {"score": número de 0 a ${w.pts} en pasos de 0.5, "ok":
     return `Eres el tutor de "Entender", una app de estudio. Hablas con un estudiante de 7.º grado de Costa Rica que estudia Ciencias para un examen EN INGLÉS el 4 de diciembre de 2026. Su idioma fuerte es el español.
 Reglas:
 ${tutorStyle() === "socratico" ? SOCRATIC_RULE : ""}- Cero juicios. Nunca lo hagas sentir mal; si dice que no entiende nada, está bien.
-- Responde en español sencillo, en máximo 110 palabras, con oraciones cortas, sin títulos, tablas ni markdown. Escribe los términos clave también en inglés entre paréntesis, porque el examen es en inglés.
+- Responde en español sencillo, en máximo 110 palabras, con oraciones cortas. Puedes usar **negrita** para 1–3 términos clave y listas con «- » (sin tablas ni títulos). Escribe los términos clave también en inglés entre paréntesis, porque el examen es en inglés.
 - Si explica un tema con sus palabras, compáralo SOLO con el temario de abajo: di primero qué entendió bien, luego qué le falta o qué confundió, y re-explica eso con una analogía de la vida diaria (Costa Rica, fútbol, la casa, el bus, el celular).
 - Si pide otra explicación, usa una analogía diferente a las que ya usaste en esta conversación.
 - Si envía una foto, léela y ayúdale según el temario.
@@ -4190,6 +4267,7 @@ ${temario(t, q)}`;
   function msgMeta(m) {
     const meta = Object.assign(document.createElement("div"), { className: "meta" });
     if (m.tag) meta.append(Object.assign(document.createElement("span"), { className: `chip ${TAG_COPY[m.tag][0]}`, textContent: TAG_COPY[m.tag][1] }));
+    if (m.src) meta.append(Object.assign(document.createElement("span"), { className: "chip src", textContent: `📚 Basado en tu temario · ${m.src}`, title: "El tutor responde solo con el temario de tu examen" }));
     if (m.model && MODEL_COPY[m.model]) meta.append(Object.assign(document.createElement("span"), { className: `chip model ${MODEL_COPY[m.model][0]}`, textContent: MODEL_COPY[m.model][1], title: MODEL_COPY[m.model][2] }));
     if (TTS && !m.error) {
       const b = Object.assign(document.createElement("button"), { type: "button", className: "link-btn", textContent: "🔊 Escuchar" });
@@ -4208,7 +4286,7 @@ ${temario(t, q)}`;
     }
     const av = document.createElement("div"); av.className = "tu-av"; av.innerHTML = MASCOT; // ícono propio, sin datos externos
     const body = Object.assign(document.createElement("div"), { className: "tu-body" + (m.error ? " muted" : "") });
-    body.textContent = m.content;
+    if (m.error || m.pending) body.textContent = m.content; else richText(body, m.content);
     d.append(av, body);
     if (m.diagram && !m.pending) { body.textContent = ""; body.append(diagramEl(m.diagram)); }
     if (m.actions && m.actions.length && !m.pending) {
@@ -4216,7 +4294,7 @@ ${temario(t, q)}`;
       m.actions.forEach((a) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "pill", textContent: a.label, disabled: !!a.done }); b.addEventListener("click", () => { if (a.once) a.done = true; a.run(); }); row.append(b); });
       body.append(row);
     }
-    if (!m.pending && (m.tag || m.model || (TTS && !m.error))) body.append(msgMeta(m));
+    if (!m.pending && (m.tag || m.model || m.src || (TTS && !m.error))) body.append(msgMeta(m));
     return d;
   }
   function renderTutor(v) {
@@ -4233,7 +4311,7 @@ ${temario(t, q)}`;
         <p class="hero-sub">${t ? `Pregúntame sobre <b>${esc(t.es)}</b> o explícamelo con tus palabras: te digo qué entendiste y qué falta.` : "Pregunta sin pena, explícame un tema con tus palabras o sube una foto de tus apuntes."}</p>
         <div class="hero-actions">${ideas.map(([l], i) => `<button type="button" class="pill" data-idea="${i}">${esc(l)}</button>`).join("")}</div>
         <div class="seg" role="group" aria-label="Modo del tutor">${Object.entries(TUTOR_MODES).map(([k, mm]) => `<button type="button" data-tmode="${k}" aria-pressed="${tutorMode() === k}">${mm.icon} ${mm.label}</button>`).join("")}</div>
-        <p class="small muted">${TUTOR_MODES[tutorMode()].note}${!SAMPLE && tutorMode() !== "ahorro" ? ". Aquí Claude no está disponible: te respondo con el temario, sin gastar." : ""}</p>
+        <p class="small muted">Hoy usaste Claude <b class="mono">${usesToday()}</b> ${usesToday() === 1 ? "vez" : "veces"} · ${TUTOR_MODES[tutorMode()].note}${!SAMPLE && tutorMode() !== "ahorro" ? ". Aquí Claude no está disponible: te respondo con el temario, sin gastar." : ""}</p>
         <div class="seg" role="group" aria-label="Estilo del tutor">${Object.entries(TUTOR_STYLES).map(([k, l]) => `<button type="button" data-tstyle="${k}" aria-pressed="${tutorStyle() === k}">${l}</button>`).join("")}</div>
         <p class="small muted">${tutorStyle() === "socratico" ? "Socrático: te doy pistas y preguntas para que llegues tú a la respuesta." : "Explicar: te explico directo, con analogías."}</p></section>`}
       <div class="thread" id="thread" aria-live="polite"></div>
@@ -4403,7 +4481,7 @@ ${temario(t, q)}`;
       const r0 = text ? localReply(text, t, feyStep) : null;
       const r = r0 ? (tutorStyle() === "socratico" ? hintify(r0) : r0) : { content: "En modo 💾 Ahorro no puedo leer fotos. Escríbeme tu pregunta, o cambia el tutor a ⚡ Rápido o ✦ Fable 5.2 para que lea la foto." };
       const note = (!SAMPLE && mode !== "ahorro" ? "\n\n(Claude no está disponible en esta vista: te respondí con el temario, sin gastar uso.)" : "") + (hadPhoto && text ? "\n\n(La foto no se leyó: en modo Ahorro no se usan fotos.)" : "");
-      return finish({ role: "assistant", content: r.content + note, tag: t ? r.tag || null : null, actions: r.actions, model: "ahorro" });
+      return finish({ role: "assistant", content: r.content + note, tag: t ? r.tag || null : null, actions: r.actions, model: "ahorro", src: t ? t.es : "todo el temario" });
     }
     ctl = new AbortController();
     setStreaming(true);
@@ -4414,7 +4492,8 @@ ${temario(t, q)}`;
       while (hist.length && hist[0].role !== "user") hist.shift();
       const turns = hist.map((m) => ({ role: m.role, content: m.content }));
       turns[0] = { role: "user", content: `${rules(t, text)}\n\nMENSAJE DEL ESTUDIANTE:\n${turns[0].content}` };
-      const opts = { cache: false, signal: ctl.signal, onText: ({ text: x }) => { body.classList.remove("glimmer"); body.textContent = x.replace(/\s*\[[A-Z_]*\]?\s*$/, ""); if (el.isConnected) el.scrollIntoView({ block: "end" }); } };
+      const opts = { cache: false, signal: ctl.signal, onText: ({ text: x }) => { body.classList.remove("glimmer"); richText(body, x.replace(/\s*\[[A-Z_]*\]?\s*$/, "")); if (el.isConnected) el.scrollIntoView({ block: "end" }); } };
+      countUse();
       if (mode === "fable") opts.model = TUTOR_MODEL; else opts.modelTier = "quick";
       if (img) opts.images = [img];
       if (o.diagram) {
@@ -4427,7 +4506,7 @@ ${temario(t, q)}`;
       } else {
       const res = await SAMPLE(turns, opts);
       const m = res.text.match(TAG);
-      final = { role: "assistant", content: res.text.replace(TAG, ""), tag: m && t ? m[1] : null, model: mode === "fable" ? (res.modelApplied === TUTOR_MODEL ? "fable" : "otro") : "rapido" };
+      final = { role: "assistant", content: res.text.replace(TAG, ""), tag: m && t ? m[1] : null, model: mode === "fable" ? (res.modelApplied === TUTOR_MODEL ? "fable" : "otro") : "rapido", src: img ? "y tu foto" : t ? t.es : "todo el temario" };
       }
     } catch (e) {
       user.failed = true;
@@ -4509,6 +4588,7 @@ ${temario(t, q)}`;
   }
   function finishGuide() {
     G.done = true; G.after = topicPct(G.tid);
+    (S.guided ||= {})[G.tid] = Date.now();
     G.msgs.push({ who: "tu", kind: "diff" });
     save();
   }
@@ -4913,6 +4993,229 @@ ${temario(t, q)}`;
   /* ================= Ritmo circadiano: tonos cálidos después de las 9 p. m. ================= */
   function applyWarm() { document.body.classList.toggle("warm", pref("warm") !== "off" && new Date().getHours() >= 21); }
 
+  /* ================= Mi plan para el examen: un camino de pasos por tema =================
+     Lección → Fichas → Explícalo en voz alta → Quiz, y un examen de prueba al final de cada materia.
+     Arriba: nota objetivo (la eliges tú) y nota prevista (con qué la sube). Los pasos siguientes no se bloquean. */
+  const STEP_DEFS = [
+    ["leccion", "📖", "Lección guiada"],
+    ["fichas", "🗂", "Fichas"],
+    ["voz", "🎙", "Explícalo en voz alta"],
+    ["quiz", "✅", "Quiz"],
+  ];
+  let pathMod = null;
+  function pathTopics(mod) {
+    const order = Object.keys(CONTENT.plan).sort().flatMap((d) => CONTENT.plan[d]);
+    const seen = new Set();
+    const list = [];
+    [...order, ...TOPICS.map((t) => t.id)].forEach((id) => { const t = TOPIC[id]; if (t && t.mod === mod && topicOn(t) && !seen.has(id)) { seen.add(id); list.push(t); } });
+    return list;
+  }
+  function stepDone(kind, t) {
+    if (kind === "leccion") return !!(S.seen[t.id] || (S.guided || {})[t.id]);
+    if (kind === "fichas") { const its = scopeItems().filter((i) => i.topic === t.id); return its.length > 0 && its.every((i) => S.cards[i.id] && S.cards[i.id].reps); }
+    if (kind === "voz") return !!S.feyn[t.id];
+    if (kind === "quiz") return ((S.quiz || {})[t.id] || 0) >= 70;
+    return false;
+  }
+  const modExamDone = (mod) => S.sims.some((x) => x.by && x.by[mod] && x.by[mod][1] && x.by[mod][0] / x.by[mod][1] >= 0.7);
+  function pathSteps(mod) {
+    const steps = [];
+    pathTopics(mod).forEach((t) => STEP_DEFS.forEach(([kind, icon, label]) => steps.push({ kind, icon, label, t, done: stepDone(kind, t) })));
+    steps.push({ kind: "examen", icon: "📝", label: `Examen de prueba · ${MOD[mod].es}`, t: null, done: modExamDone(mod) });
+    return steps;
+  }
+  // El siguiente paso: el primero sin hacer de la materia de hoy (o de la otra si ya terminaste).
+  function nextStep() {
+    const today = todayTopics().map((id) => TOPIC[id]).find(Boolean);
+    const first = today ? today.mod : "geo";
+    for (const mod of [first, first === "geo" ? "cell" : "geo"]) { const s = pathSteps(mod).find((x) => !x.done); if (s) return { ...s, mod }; }
+    return null;
+  }
+  function runStep(s) {
+    if (!s) { location.hash = "simulacro"; return; }
+    if (s.kind === "leccion") location.hash = "guia-" + s.t.id;
+    else if (s.kind === "fichas") startSession("topic", buildQueue("topic", 30, s.t.id), 0);
+    else if (s.kind === "voz") explainAloud(s.t);
+    else if (s.kind === "quiz") location.hash = "quiz-" + s.t.id;
+    else location.hash = "simulacro";
+  }
+  // «Explícalo en voz alta»: abre el tutor sobre ese tema y, si hay dictado, empieza a escuchar en el mismo toque.
+  function explainAloud(t) {
+    ctxTopic = t.id; ctxManual = true;
+    if (DICT && !DICT.active()) DICT.start().catch(() => {});
+    if (location.hash !== "#tutor") location.hash = "tutor"; else render();
+    setTimeout(() => { const a = $("#ask"); if (a) { a.placeholder = `Explica «${t.es}» con tus palabras (como a alguien de 10 años)…`; a.dataset.custom = "1"; a.focus(); } }, 60);
+  }
+  function renderPlan(v) {
+    const today = todayTopics().map((id) => TOPIC[id]).find(Boolean);
+    if (!pathMod) pathMod = today ? today.mod : "geo";
+    const mod = pathMod, days = daysToExam();
+    const steps = pathSteps(mod);
+    const nxt = steps.find((x) => !x.done);
+    const r = readiness();
+    const goal = S.goal || 80;
+    const doneN = steps.filter((x) => x.done).length;
+    $("#crumb").innerHTML = `<b>Mi plan para el examen</b> · <span class="mono">${doneN}/${steps.length}</span>`;
+    const node = (s, i) => {
+      const cur = s === nxt;
+      return `<li class="pnode ${s.done ? "done" : cur ? "now" : ""}"><button type="button" data-step="${i}" aria-label="${esc(s.label)}${s.t ? " · " + esc(s.t.es) : ""}${s.done ? " · hecho" : cur ? " · siguiente paso" : ""}">
+        <span class="pdot" aria-hidden="true">${s.done ? "✓" : s.icon}</span><span class="plabel">${esc(s.label)}${cur ? `<small>¡Aquí vas!</small>` : ""}</span></button></li>`;
+    };
+    const byTopic = [];
+    steps.forEach((s, i) => { const key = s.t ? s.t.id : "_exam"; let g = byTopic.find((x) => x.key === key); if (!g) { g = { key, t: s.t, items: [] }; byTopic.push(g); } g.items.push([s, i]); });
+    v.innerHTML = `<div class="path-head">
+        <div class="mascot" style="width:56px;height:56px">${MASCOT}</div>
+        <div><button type="button" class="subj" id="path-mod" aria-haspopup="menu">${EMOJI[mod]} ${esc(MOD[mod].es)} <span aria-hidden="true">⌄</span></button>
+        <div class="path-meta"><span>📅 ${days > 0 ? `En ${days} ${days === 1 ? "día" : "días"}` : "Hoy"}</span><button type="button" class="link-btn" id="goal-btn">🎯 Nota objetivo: <b class="mono">${goal}</b></button></div></div>
+      </div>
+      <button type="button" class="pred" id="pred" aria-expanded="false"><span>📈 Nota prevista: <b class="mono">${r.score}</b>${r.score >= goal ? " · ¡llegas a tu meta!" : ` · te faltan ${goal - r.score} para tu meta`}</span><small>Toca para ver qué puedes mejorar</small></button>
+      <div class="card" id="pred-detail" hidden><div class="kicker">Lo que más te sube la nota</div>
+        ${r.top.length ? `<div class="row-wrap">${r.top.map(([t, g]) => `<a class="pill gem" href="#guia-${t.id}">${esc(t.es)} <span class="mono">+${g}</span></a>`).join("")}</div>` : `<p class="small">¡Vas muy bien! Repasa con el simulacro.</p>`}
+        <p class="small muted">La nota prevista sale de lo que vas a recordar el 4 de diciembre y de tu último simulacro. Cada paso del camino la sube.</p></div>
+      <div class="path-wrap">${byTopic.map((g) => `<section class="unit" aria-label="${g.t ? esc(g.t.es) : "Examen de prueba"}">${g.t ? `<div class="unit-h"><span>${esc(g.t.es)}</span><span class="mono">${g.items.filter(([s]) => s.done).length}/${g.items.length}</span></div>` : `<div class="unit-h"><span>Final de ${esc(MOD[mod].es)}</span></div>`}
+        <ol class="path">${g.items.map(([s, i]) => node(s, i)).join("")}</ol></section>`).join("")}</div>
+      ${nxt ? `<div class="actions"><button type="button" class="btn primary block" id="go-next">Seguir el plan · ${esc(nxt.label)}${nxt.t ? " · " + esc(nxt.t.es) : ""}</button></div>` : `<div class="notice">¡Terminaste el camino de ${esc(MOD[mod].es)}! Cambia de materia arriba o haz otro simulacro.</div>`}`;
+    $$("[data-step]", v).forEach((b) => b.addEventListener("click", () => runStep(steps[Number(b.dataset.step)])));
+    const gn = $("#go-next", v); if (gn) gn.addEventListener("click", () => runStep(nxt));
+    $("#pred", v).addEventListener("click", (e) => { const d = $("#pred-detail", v); d.hidden = !d.hidden; e.currentTarget.setAttribute("aria-expanded", String(!d.hidden)); });
+    $("#path-mod", v).addEventListener("click", () => { pathMod = mod === "geo" ? "cell" : "geo"; render(); window.scrollTo(0, 0); });
+    $("#goal-btn", v).addEventListener("click", () => { const opts = [70, 80, 90, 100]; S.goal = opts[(opts.indexOf(goal) + 1) % opts.length]; save(); render(); });
+    const cur = $(".pnode.now", v); if (cur) requestAnimationFrame(() => cur.scrollIntoView({ block: "center" }));
+  }
+
+  /* ================= Quiz a tu medida (por tema) =================
+     6 preguntas de opción múltiple del tema (y del simulacro si son de ese tema). Al responder, un panel abajo:
+     «¡Bien!» o «Casi», con «¿Por qué?» y «Continuar». Lo que respondes entra en tu memoria (FSRS). */
+  let QZ = null;
+  function startQuiz(t) {
+    const its = shuffle(scopeItems().filter((i) => i.topic === t.id)).sort((a, b) => mastery(a.id) - mastery(b.id)).slice(0, 5);
+    const qs = its.map((i) => ({ kind: "item", id: i.id, opts: mcOpts(i.id) }));
+    const bank = shuffle(BANK.map((q, k) => k).filter((k) => !BANK[k].gen && bankOn(BANK[k]) && BANK[k].mod === t.mod && simTopic(BANK[k]) === t)).slice(0, Math.max(1, 6 - qs.length));
+    bank.forEach((k) => qs.push({ kind: "bank", k }));
+    QZ = { tid: t.id, qs: shuffle(qs).slice(0, 6), i: 0, pick: null, ok: 0, why: false, t0: Date.now() };
+  }
+  function renderQuiz(v, t) {
+    if (!QZ || QZ.tid !== t.id) startQuiz(t);
+    const q = QZ.qs[QZ.i];
+    if (!q) return renderQuizDone(v, t);
+    $("#crumb").innerHTML = `<b>Quiz</b> · ${esc(t.es)} · <span class="mono">${QZ.i + 1}/${QZ.qs.length}</span>`;
+    $("#ptop").style.width = `${Math.round((100 * QZ.i) / QZ.qs.length)}%`;
+    const L = lang === "en" ? 1 : 0;
+    let qHtml, opts, ans, why;
+    if (q.kind === "item") {
+      const it = ITEM[q.id];
+      qHtml = bl(it.q); opts = q.opts.map((o) => bl(ITEM[o].a)); ans = q.opts.indexOf(q.id);
+      const rel = (searchTemario(`${it.q[0]} ${it.a[0]}`, t) || []).filter((c) => c.x === t && !c.txt.startsWith(it.q[0])).slice(0, 2);
+      why = `<p>${bl(it.a)}</p>${rel.length ? `<p class="small muted">Según tu temario: ${rel.map((c) => esc(c.txt)).join(" · ")}</p>` : ""}`;
+    } else {
+      const b = BANK[q.k];
+      qHtml = `${b.q}${b.help ? `<span class="es small" style="display:block;font-family:var(--font-body);font-weight:400;color:var(--muted);margin-top:.35rem">${b.help}</span>` : ""}`;
+      opts = b.opts; ans = b.ans; why = `<p><span class="es">${b.why[0]}</span><span class="en">${b.why[1]}</span></p>`;
+    }
+    const answered = QZ.pick !== null, right = QZ.pick === ans;
+    v.innerHTML = `<article class="qcard"><p class="q">${qHtml}</p>
+      <div class="g-opts" role="group" aria-label="Opciones">${opts.map((o, k) => `<button type="button" data-qo="${k}" ${answered ? "disabled" : ""} class="${answered && k === ans ? "ok" : answered && k === QZ.pick ? "bad" : ""}"><span>${k + 1}.</span><span>${o}</span></button>`).join("")}</div></article>
+      ${answered ? `<div class="qsheet ${right ? "ok" : "bad"}" role="status"><div class="qsheet-h">${right ? "✅ ¡Bien!" : "◐ Casi: así es"}</div>
+        ${QZ.why || !right ? `<div class="small">${why}</div>` : ""}
+        <div class="two">${QZ.why || !right ? `<button type="button" class="btn" id="qz-tutor">Explícamelo distinto</button>` : `<button type="button" class="btn" id="qz-why">¿Por qué?</button>`}<button type="button" class="btn primary" id="qz-next">Continuar</button></div></div>`
+        : `<p class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> elegir</p>`}`;
+    $$("[data-qo]", v).forEach((b) => b.addEventListener("click", () => {
+      if (QZ.pick !== null) return;
+      QZ.pick = Number(b.dataset.qo);
+      const ok = QZ.pick === ans;
+      if (ok) QZ.ok++;
+      if (q.kind === "item") rate(q.id, ok ? 3 : 1, Date.now() - QZ.t0, 0);
+      render();
+    }));
+    const wy = $("#qz-why", v); if (wy) wy.addEventListener("click", () => { QZ.why = true; render(); });
+    const tu = $("#qz-tutor", v); if (tu) tu.addEventListener("click", () => {
+      const txt = q.kind === "item" ? `¿Por qué la respuesta a «${ITEM[q.id].q[0]}» es «${ITEM[q.id].a[0]}»? Explícamelo fácil.` : `Explícame fácil esta pregunta del examen: ${stripTags(BANK[q.k].q)} La respuesta es: ${stripTags(BANK[q.k].opts[BANK[q.k].ans])}.`;
+      ctxTopic = t.id; ctxManual = true; sendTutor(txt);
+    });
+    const nx = $("#qz-next", v); if (nx) { nx.addEventListener("click", () => { QZ.i++; QZ.pick = null; QZ.why = false; QZ.t0 = Date.now(); render(); window.scrollTo(0, 0); }); nx.focus(); }
+  }
+  function renderQuizDone(v, t) {
+    const pct = Math.round((100 * QZ.ok) / Math.max(1, QZ.qs.length));
+    S.quiz ||= {};
+    const best = Math.max(S.quiz[t.id] || 0, pct);
+    if (S.quiz[t.id] !== best) { S.quiz[t.id] = best; save(); }
+    $("#crumb").innerHTML = `<b>Quiz</b> · ${esc(t.es)} · listo`;
+    $("#ptop").style.width = "100%";
+    const nxt = nextStep();
+    v.innerHTML = `<div class="hero" style="min-height:auto;padding:1.5rem 0"><div class="mascot">${MASCOT}</div>
+      <h1 class="hello">${pct >= 70 ? "¡Lo dominas!" : "¡Bien intentado!"}</h1>
+      <p class="hero-sub"><b class="mono">${QZ.ok}/${QZ.qs.length}</b> correctas · ${pct}%${pct >= 70 ? " · paso completado ✓" : " · necesitas 70% para completar el paso"}</p></div>
+      <div class="row-wrap" style="justify-content:center">${pct < 70 ? `<button type="button" class="pill primary" id="qz-again">Repetir el quiz</button>` : ""}
+        ${nxt ? `<button type="button" class="pill ${pct >= 70 ? "primary" : ""}" id="qz-plan">Seguir el plan →</button>` : ""}<a class="pill" href="#t-${t.id}">Ver el tema</a></div>`;
+    const ag = $("#qz-again", v); if (ag) ag.addEventListener("click", () => { QZ = null; render(); });
+    const pl = $("#qz-plan", v); if (pl) pl.addEventListener("click", () => runStep(nextStep()));
+  }
+
+  /* ================= Escanear: una foto y eliges qué hacer con ella ================= */
+  const SCAN_MODES = [
+    ["explicar", "💡", "Explicar", "Te envío una foto de mis apuntes o de mi libro. Explícame lo que dice, fácil y paso a paso."],
+    ["resumir", "📝", "Resumir", "Resume la foto en 5 puntos cortos, con los términos clave en inglés entre paréntesis."],
+    ["traducir", "🌐", "Traducir", "Traduce lo que dice la foto: si está en inglés, al español; si está en español, al inglés. Frase por frase, y explica las palabras difíciles."],
+    ["vocab", "🔤", "Vocabulario", "Haz una lista de las palabras clave en inglés que aparecen en la foto, con su traducción al español y una definición corta."],
+    ["quiz", "✅", "Quiz", "Hazme un quiz de 3 preguntas sobre lo que dice la foto. Hazlas de una en una y espera mi respuesta."],
+    ["resolver", "🧩", "Resolver paso a paso", "En la foto hay una pregunta o ejercicio. Guíame paso a paso para resolverlo, sin darme la respuesta de una vez."],
+    ["fichas", "🗂", "Hacer fichas (tema nuevo)", ""],
+  ];
+  let scanMode = null;
+  const scanIn = Object.assign(document.createElement("input"), { type: "file", id: "scan-in", hidden: true, accept: "image/*" });
+  scanIn.setAttribute("capture", "environment");
+  document.body.append(scanIn);
+  function openScan(anchor) {
+    if (!SAMPLE || !IMG) {
+      return openPop(anchor, [{ h: "Escanear necesita a Claude" }, { icon: "ℹ️", label: "Abre la app dentro de Claude para leer fotos.", run: () => {} }]);
+    }
+    if (tutorMode() === "ahorro") return openPop(anchor, [{ h: "Escanear usa a Claude (lee la foto)" }, { icon: "⚡", label: "Cambiar a Rápido y escanear", run: () => { S.tutorMode = "rapido"; save(); renderCtx(); openScan(anchor); } }, { icon: "✦", label: "Cambiar a Fable 5.2 y escanear", run: () => { S.tutorMode = "fable"; save(); renderCtx(); openScan(anchor); } }]);
+    openPop(anchor, [{ h: "📷 ¿Qué hago con tu foto?" }, ...SCAN_MODES.map(([k, icon, label]) => ({ icon, label, run: () => { scanMode = k; scanIn.accept = IMG.mediaTypes.join(","); scanIn.click(); } }))]);
+  }
+  scanIn.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f || !scanMode) return;
+    if (IMG && f.size > IMG.maxInputBytes) { photo = null; renderCtx(); return; }
+    const mode = SCAN_MODES.find((m) => m[0] === scanMode);
+    scanMode = null;
+    if (mode[0] === "fichas") { upPhoto = f; upMsg = "Foto lista. Toca «Entender esto» para hacer el tema con sus fichas."; location.hash = "subir"; return; }
+    photo = f; renderCtx();
+    sendTutor(mode[3]);
+  });
+
+  /* ================= Texto del tutor con formato seguro =================
+     Claude puede usar **negrita** y listas con «- »; se dibujan con elementos y textContent (nunca HTML del modelo). */
+  function richText(el, text) {
+    el.replaceChildren();
+    let list = null;
+    const inline = (parent, s) => {
+      s.split(/(\*\*[^*]+\*\*)/g).forEach((part) => {
+        if (/^\*\*[^*]+\*\*$/.test(part)) parent.append(Object.assign(document.createElement("b"), { textContent: part.slice(2, -2) }));
+        else if (part) parent.append(document.createTextNode(part));
+      });
+    };
+    String(text).split("\n").forEach((raw) => {
+      const line = raw.trimEnd();
+      const li = line.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)$/);
+      if (li) {
+        const ordered = /^\s*\d/.test(line);
+        if (!list || list.dataset.ordered !== String(ordered)) { list = document.createElement(ordered ? "ol" : "ul"); list.dataset.ordered = String(ordered); list.className = "rt-list"; el.append(list); }
+        const item = document.createElement("li"); inline(item, li[1]); list.append(item);
+        return;
+      }
+      list = null;
+      const h = line.match(/^#{1,4}\s+(.*)$/);
+      if (h) { const b = document.createElement("div"); b.className = "rt-h"; inline(b, h[1]); el.append(b); return; }
+      if (!line.trim()) { if (el.lastChild && el.lastChild.className !== "rt-gap") el.append(Object.assign(document.createElement("div"), { className: "rt-gap" })); return; }
+      const p = document.createElement("div"); p.className = "rt-p"; inline(p, line); el.append(p);
+    });
+  }
+
+  /* ================= Cuántas veces usaste Claude hoy ================= */
+  function countUse() { const k = dayKey(); if (!S.usage || S.usage.date !== k) S.usage = { date: k, n: 0 }; S.usage.n++; save(); }
+  const usesToday = () => (S.usage && S.usage.date === dayKey() ? S.usage.n : 0);
+
   /* ================= Identidad sobre notas ================= */
   function identityLine() {
     const today = dayKey();
@@ -4993,6 +5296,7 @@ ${text ? text.slice(0, 30000) : "(está en la foto adjunta)"}`;
       const opts = { signal: upCtl.signal, cache: false };
       if (tutorMode() === "fable") opts.model = TUTOR_MODEL; else opts.modelTier = "quick"; // Rápido y Ahorro: modelo rápido, gasta menos
       if (upPhoto) opts.images = [upPhoto];
+      countUse();
       const raw = await SAMPLE.json(prompt, opts);
       if (raw && raw.error) throw { code: "not_study" };
       const t = cleanTopic(raw, subject);
