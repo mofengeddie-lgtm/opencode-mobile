@@ -566,6 +566,14 @@ body.warm::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 .wd-hint { letter-spacing: .14em; font-size: 1.1rem; }
 .wd-ans { font-size: 1.35rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .wd-miss { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
+/* Diapositivas de tu profe */
+.pf-facts { margin: 0; padding-left: 1.4rem; display: grid; gap: .7rem; }
+.pf-facts li { line-height: 1.5; border-radius: 10px; padding: .15rem .35rem; transition: background .2s ease; }
+.pf-facts li .en { display: block; color: var(--muted); font-size: .92em; margin-top: .15rem; }
+.pf-facts li.now { background: var(--accent-soft); }
+.pf-ans { display: grid; gap: .3rem; border-radius: 14px; background: var(--good-soft); padding: .7rem .85rem; font-size: 1.05rem; }
+.pf-miss { margin: 0; padding-left: 1.1rem; display: grid; gap: .6rem; }
+.pf-miss li { display: grid; gap: .1rem; }
 
 /* Examen pasado: tus fallos */
 .past { gap: .55rem; }
@@ -2911,7 +2919,8 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     if (h.startsWith("pasado-") && TOPIC[h.slice(7)]) return { name: "pasado", tid: h.slice(7) };
     if (h.startsWith("quiz-") && TOPIC[h.slice(5)]) return { name: "quiz", id: h.slice(5) };
     if (h.startsWith("escribir-") && W_BY[h.slice(9)]) return { name: "escribir", id: h.slice(9) };
-    if (["hoy", "sesion", "simulacro", "panico", "subir", "tutor", "pasado", "examen", "pareo", "completo", "temario", "plan", "taller", "descifra", "palabras"].includes(h)) return { name: h };
+    if (h.startsWith("profe-") && PROFE_BY[h.slice(6)]) return { name: "profe", id: h.slice(6) };
+    if (["hoy", "sesion", "simulacro", "panico", "subir", "tutor", "pasado", "examen", "pareo", "completo", "temario", "plan", "taller", "descifra", "palabras", "profe", "relampago"].includes(h)) return { name: h };
     return { name: "hoy" };
   }
   let ctxTopic = null, ctxManual = false;
@@ -2922,6 +2931,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     if (r.name !== "completo" && FULL) { clearInterval(fullTick); FULL = null; }
     if (r.name !== "pareo") PAR = null;
     if (r.name !== "escribir") dictTarget = null;
+    if (PF && !(r.name === "relampago" && PF.id === "all") && !(r.name === "profe" && r.id === PF.id)) PF = null;
     if (r.name === "sesion" && !SES) { location.hash = "hoy"; return; }
     const examRun = (r.name === "simulacro" && !!SIM && SIM.phase === "run") || (r.name === "completo" && !!FULL && FULL.phase === "run");
     document.body.classList.toggle("focus", r.name === "sesion" || examRun);
@@ -2946,6 +2956,8 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     else if (r.name === "descifra") renderDecode(v);
     else if (r.name === "escribir") renderWrite(v, W_BY[r.id]);
     else if (r.name === "palabras") renderWords(v);
+    else if (r.name === "profe") { if (r.id) renderProfe(v, PROFE_BY[r.id]); else renderProfeList(v); }
+    else if (r.name === "relampago") renderRelampago(v);
     else if (r.name === "pareo") renderPareo(v);
     else if (r.name === "completo") renderFull(v);
     else if (r.name === "temario") renderSyl(v);
@@ -2954,7 +2966,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     else if (r.name === "panico") renderPanic(v);
     else renderHoy(v);
     $("#timer").hidden = !(r.name === "sesion" || examRun);
-    if (!["sesion", "simulacro", "completo", "quiz", "descifra", "palabras"].includes(r.name) && !(r.name === "pasado" && PQ)) $("#ptop").style.width = "0";
+    if (!["sesion", "simulacro", "completo", "quiz", "descifra", "palabras", "relampago"].includes(r.name) && !(r.name === "pasado" && PQ) && !(r.name === "profe" && PF)) $("#ptop").style.width = "0";
   }
   window.addEventListener("hashchange", () => { closeSide(); stopSpeech(); document.body.style.overflow = ""; render(); window.scrollTo(0, 0); });
 
@@ -2981,6 +2993,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
       <nav aria-label="Secciones" style="display:grid;gap:1rem">
         ${sec("hoy", "Para hoy", `<div style="display:grid;gap:1px">
           <a class="side-link" href="#hoy" ${curAttr("hoy")}>Hoy<span class="kicker">${days > 0 ? days + " días" : "examen"}</span></a>
+          <a class="side-link" href="#profe" ${curAttr("profe")}>📑 Diapositivas de tu profe</a>
           <a class="side-link" href="#temario" ${curAttr("temario")}>Temario oficial</a>
           <a class="side-link" href="#completo" ${curAttr("completo")}>Simulacro completo</a>
           <a class="side-link" href="#simulacro" ${curAttr("simulacro")}>Simulacro rápido</a>
@@ -3103,6 +3116,8 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
         <p class="kicker">${after ? "Después del examen" : days === 0 ? "Hoy es el examen" : `${days} ${days === 1 ? "día" : "días"} para el examen · 4 de diciembre`} · ${esc(fmtDate())}</p>
         <div class="hero-actions">
           ${dayKey() >= "2026-12-02" && dayKey() <= DDAY ? `<a class="pill primary" href="#examen">🎯 ${dayKey() === DDAY ? "Hoy es el examen" : dayKey() === EVE ? "Plan de la noche antes" : "Prepara la noche antes"}</a>` : ""}
+          <a class="pill gem" href="#relampago">⚡ Repaso relámpago del profe</a>
+          <a class="pill" href="#profe">📑 Diapositivas de tu profe</a>
           <a class="pill" href="#plan">🗺 Ver mi plan</a>
           <a class="pill gem" href="#guia-${nextGuideTopic()}">✨ Aprender: ${esc(TOPIC[nextGuideTopic()].es)}</a>
           <button type="button" class="pill" id="hero-start">▶ ${S.focus === "plan" ? (due + quota ? `Repasar · ${due + quota} preguntas` : "Practicar libre") : S.focus === "hard" ? "Repasar · lo difícil" : "Repasar · mis fallos"}</button>
@@ -3139,6 +3154,7 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
         <p class="small muted">Letra fácil de leer y modo Claro / Oscuro: en el menú de tus materias.</p></section>
       <section class="card" aria-labelledby="prog-h"><div class="kicker">Tu avance real · ayer → hoy</div><h2 class="h" id="prog-h" hidden>Avance</h2>${modRows}</section>
       <div class="grid2">
+        <a class="card" href="#profe" style="text-decoration:none"><div class="kicker" style="color:var(--accent)">📑 Diapositivas de tu profe</div><b>Las 8 presentaciones de clase</b><span class="small muted">Con sus palabras en inglés, para escuchar y para probarte.</span></a>
         <a class="card" href="#taller" style="text-decoration:none"><div class="kicker" style="color:var(--accent)">✍️ Taller de respuestas</div><b>Donde más puntos puedes subir</b><span class="small muted">Lo escrito te dio 13.5 de 39. Aprende a responder Explain, Compare y Name.</span></a>
         <a class="card" href="#palabras" style="text-decoration:none"><div class="kicker">🔤 Palabras del examen</div><b>Escribe el término exacto en inglés</b><span class="small muted">Dominas <b class="mono">${WORDS.filter((x) => wLevel(x) >= 2).length}/${WORDS.length}</b> palabras.</span></a>
         <a class="card" href="#temario" style="text-decoration:none"><div class="kicker" style="color:var(--accent)">Temario oficial</div><b>Cada línea del temario y cuánto la dominas</b><span class="small muted">${S.onlySyl !== false ? "Solo temario: activado" : "Mostrando también lo que no sale"}</span></a>
@@ -3707,6 +3723,10 @@ PAST.forEach((x) => { if (["geo-0-21", "geo-0-22", "geo-3-1", "cell-4-1", "cell-
     } else if (r === "quiz" && QZ) {
       if (/^[1-4]$/.test(e.key)) click(`[data-qo="${Number(e.key) - 1}"]`);
       else if (e.key === "Enter") click("#qz-next");
+    } else if ((r === "relampago" || r === "profe") && PF) {
+      if (!PF.reveal && (e.key === "Enter" || e.key === " ")) click("#pf-show");
+      else if (PF.reveal && e.key === "1") click("#pf-no");
+      else if (PF.reveal && e.key === "2") click("#pf-yes");
     } else if (r === "descifra" && DEC) {
       if (/^[1-4]$/.test(e.key)) click(`[data-dv="${DEC_OPTS[Number(e.key) - 1]}"]`);
       else if (e.key === "Enter") click("#dec-next");
@@ -4260,6 +4280,12 @@ Responde SOLO con JSON: {"score": número de 0 a ${w.pts} en pasos de 0.5, "ok":
   }
   $$("#sugg [data-sugg]").forEach((b) => b.addEventListener("click", () => suggest(b.dataset.sugg)));
   function temario(t, q) {
+    const base = temario0(t, q);
+    const list = t ? profeOf(t.id) : [...new Set(rankTopics(q || "").slice(0, 2).flatMap((x) => profeOf(x.id)))].slice(0, 2);
+    const extra = profeTxt(list);
+    return extra ? `${base}\n\n${extra}` : base;
+  }
+  function temario0(t, q) {
     if (!t) {
       // Para gastar menos: la lista de temas y, completo, solo lo relacionado con la pregunta (o los temas de hoy).
       const rel = [...new Set([...rankTopics(q || "").slice(0, 3), ...todayTopics().map((id) => TOPIC[id]).filter(Boolean)])].slice(0, 4);
@@ -4882,6 +4908,7 @@ ${temario(t, q)}`;
         <div class="toggles">${EVE_STEPS.map(([id, ic, label, go]) => `<div class="toggle"><div><b>${ic} ${esc(label)}</b></div><div class="row-wrap">${go ? `<a class="btn" href="#${go}">Ir</a>` : ""}<button type="button" class="btn" data-eve="${id}" aria-pressed="${!!eve[id]}">${eve[id] ? "✓ Hecho" : "Hecho"}</button></div></div>`).join("")}</div></section>
       <section class="card ${isDay && !after ? "accent" : ""}" aria-labelledby="dday-h"><h2 class="h" id="dday-h">☀️ El día del examen · ${fmtDay(DDAY)}</h2>
         <button type="button" class="btn primary block" id="ten">⏱ Repaso de 10 minutos (10 preguntas que más salen)</button>
+        <a class="btn block" href="#relampago">⚡ Repaso relámpago con las diapositivas de tu profe</a>
         <div class="breath" id="breath"><div class="breath-ball" aria-hidden="true"></div><div><b>Respira antes de empezar</b><p class="small muted" id="breath-txt">3 respiraciones: inhala 4 segundos, sostén 4, suelta 6. Calma los nervios.</p></div><button type="button" class="btn" id="breath-go">Empezar</button></div>
         <div><div class="kicker" style="margin-bottom:.4rem">Consejos para el examen</div><ol class="small" style="margin:0;padding-left:1.2rem;display:grid;gap:.3rem">${TIPS.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div></section>
       <section class="card quiet" aria-labelledby="top-h"><h2 class="h" id="top-h">Las 10 que más salen y menos dominas</h2>
@@ -5616,6 +5643,291 @@ ${temario(t, q)}`;
     $("#wd-again", v).addEventListener("click", () => { WD = null; render(); window.scrollTo(0, 0); });
   }
 
+  /* ================= Diapositivas de tu profe: las 8 presentaciones de clase =================
+     facts: [español, inglés] con las palabras de las diapositivas. checks: [pregunta en inglés, ayuda en español, respuesta en inglés, respuesta en español].
+     topics: los temas de la app que cubre cada presentación (para el tutor y los enlaces). */
+  const PROFE = [
+    { id: "capas", mod: "geo", en: "Earth's Layers", es: "Las capas de la Tierra", topics: ["capas", "evidencia", "comportamiento", "sistemas"], facts: [
+      ["La Tierra tiene capas, como una cebolla gigante: corteza, manto, núcleo externo y núcleo interno.", "Earth is made of distinct layers, like a giant onion: crust, mantle, outer core and inner core."],
+      ["Corteza: la capa de afuera, donde vive todo. Mide unos 5 km bajo los océanos (oceánica) y hasta 70 km bajo las montañas (continental).", "Crust: the outermost layer, where all life exists. About 5 km under the oceans (oceanic crust) to about 70 km under mountains (continental crust)."],
+      ["La corteza es de rocas como el granito y el basalto, llega a unos 500 °C cerca del manto y es menos del 1% del volumen de la Tierra.", "The crust is mainly granite and basalt, reaches about 500°C near the mantle and is less than 1% of Earth's volume."],
+      ["Manto: la capa más grande (84% del volumen), de unos 2,900 km. Es casi sólido, pero partes fluyen como sirope espeso.", "Mantle: the largest layer (about 84% of Earth's volume), about 2,900 km thick. Mostly solid, but some regions flow like thick syrup."],
+      ["El manto tiene rocas de silicato con magnesio y hierro, va de 500 °C a más de 4,000 °C y su flujo mueve las placas tectónicas.", "The mantle is rich in silicate rocks with magnesium and iron, goes from 500°C to over 4,000°C, and its flow drives plate tectonics."],
+      ["Núcleo externo: hierro y níquel líquidos, de unos 2,200 km, entre 4,500 y 6,000 °C. Su movimiento crea el campo magnético.", "Outer core: liquid (molten) iron and nickel, about 2,200 km thick, 4,500°C to 6,000°C. Its movement creates Earth's magnetic field."],
+      ["El campo magnético nos protege de la radiación solar; sin él, el viento solar se llevaría la atmósfera, como en Marte.", "The magnetic field shields Earth from harmful solar radiation; without it, the solar wind would strip away the atmosphere, like on Mars."],
+      ["Núcleo interno: esfera sólida de hierro y algo de níquel, de unos 1,220 km de radio y hasta 7,000 °C. La enorme presión lo mantiene sólido.", "Inner core: a solid sphere of iron and some nickel, radius about 1,220 km, up to 7,000°C. Immense pressure keeps it solid despite the heat."],
+      ["El pozo más profundo (Kola) llegó solo a 12 km: por eso se usan 4 herramientas para conocer el interior.", "The deepest drill (Kola Superdeep Borehole) reached only 12 km, so scientists use 4 tools to study the interior."],
+      ["Las 4 herramientas: ondas sísmicas, campo magnético, meteoritos, y volcanes y rocas profundas.", "The 4 tools: seismic waves, the magnetic field, meteorites, and volcanoes and deep rocks."],
+      ["Ondas P (primarias): viajan por sólidos y líquidos. Ondas S (secundarias): solo por sólidos. Las S se detienen en el núcleo externo, así que es líquido.", "P-waves (primary) travel through solids and liquids. S-waves (secondary) travel only through solids. S-waves stop at the outer core, so it is liquid."],
+      ["Los meteoritos metálicos son restos de núcleos de asteroides: muestran de qué están hechos los núcleos.", "Metallic meteorites are remains of the cores of ancient asteroids: they show what planetary cores are made of."],
+      ["Los volcanes traen magma del manto superior, y los xenolitos son rocas arrastradas desde más de 100 km: muestras reales del manto.", "Volcanoes bring magma from the upper mantle, and xenoliths are rocks dragged up from more than 100 km deep: real samples of the mantle."],
+    ], checks: [
+      ["Which layer makes up about 84% of Earth's volume?", "¿Qué capa es el 84% del volumen?", "The mantle.", "El manto."],
+      ["How thick are the oceanic crust and the continental crust?", "¿Grosor de la corteza oceánica y la continental?", "About 5 km (oceanic) and up to 70 km (continental).", "Unos 5 km (oceánica) y hasta 70 km (continental)."],
+      ["Which layer creates Earth's magnetic field?", "¿Qué capa crea el campo magnético?", "The outer core (moving liquid iron and nickel).", "El núcleo externo (hierro y níquel líquidos en movimiento)."],
+      ["Why is the inner core solid if it is so hot?", "¿Por qué el núcleo interno es sólido si está tan caliente?", "Because of the immense pressure.", "Por la enorme presión."],
+      ["Which seismic waves travel only through solids?", "¿Qué ondas viajan solo por sólidos?", "S-waves (secondary waves).", "Las ondas S (secundarias)."],
+      ["How do we know the outer core is liquid?", "¿Cómo sabemos que el núcleo externo es líquido?", "Because S-waves stop there, and they only travel through solids.", "Porque las ondas S se detienen ahí, y solo viajan por sólidos."],
+      ["Name the 4 tools scientists use to study Earth's interior.", "Las 4 herramientas para estudiar el interior.", "Seismic waves, the magnetic field, meteorites, and volcanoes and deep rocks (xenoliths).", "Ondas sísmicas, campo magnético, meteoritos, y volcanes y rocas profundas (xenolitos)."],
+      ["What are xenoliths?", "¿Qué son los xenolitos?", "Rocks dragged up from more than 100 km deep: real samples of the mantle.", "Rocas arrastradas desde más de 100 km: muestras reales del manto."],
+      ["What does the mantle's flow cause?", "¿Qué causa el flujo del manto?", "It drives plate tectonics: earthquakes, mountains and volcanoes.", "Mueve las placas: terremotos, montañas y volcanes."],
+    ] },
+    { id: "geomorfologia", mod: "geo", en: "Geomorphology", es: "Geomorfología: el relieve", topics: ["endogenos", "placas", "relieves-int", "meteorizacion", "erosion", "relieves-ext", "relieves"], facts: [
+      ["La geomorfología es la rama de la geografía física que estudia el origen y la evolución del relieve.", "Geomorphology is the branch of physical geography that studies the origin and evolution of landforms."],
+      ["La litosfera es la capa rígida de afuera (corteza + manto superior), rota en placas como la del Pacífico, la Euroasiática y la Indoaustraliana.", "The lithosphere is Earth's rigid outer shell (crust + upper mantle), made of tectonic plates like the Pacific, Eurasian and Indo-Australian plates."],
+      ["El calor interno (desintegración radiactiva y calor de la formación de la Tierra) mueve las placas y causa terremotos y montañas.", "Internal heat (radioactive decay and energy left from Earth's formation) drives plate movement, earthquakes and mountain formation."],
+      ["Procesos endógenos = fuerzas INTERNAS, por el calor de adentro: movimiento de placas, volcanes y terremotos.", "Endogenic processes = INTERNAL forces driven by heat from inside the Earth: plate movement, volcanic activity and earthquakes."],
+      ["Los endógenos también se llaman fuerzas CONSTRUCTIVAS: crean relieve nuevo o agregan material.", "Endogenic forces are also called CONSTRUCTIVE forces because they create new landforms or add material to Earth's surface."],
+      ["Procesos exógenos = fuerzas EXTERNAS, movidas por la energía del sol y la gravedad.", "Exogenic processes = EXTERNAL forces driven by solar energy and gravity."],
+      ["Los exógenos son meteorización, erosión, transporte y depósito. Sus agentes: ríos, glaciares, viento y olas.", "Exogenic processes are weathering, erosion, transportation and deposition. Agents of change: rivers, glaciers, wind and waves."],
+      ["Los exógenos también se llaman fuerzas DESTRUCTIVAS: rompen la roca y suavizan el paisaje.", "Exogenic forces are also called DESTRUCTIVE forces because they break down rock and smooth out the landscape."],
+      ["Meteorización mecánica (física): congelación y deshielo, cristales de sal y exfoliación.", "Mechanical (physical) weathering: freeze-thaw, salt crystallization and exfoliation."],
+      ["Meteorización química: carbonatación, oxidación e hidrólisis (forma los paisajes kársticos).", "Chemical weathering: carbonation, oxidation and hydrolysis (critical for karst landscapes)."],
+      ["Meteorización biológica: raíces que parten la roca y ácidos orgánicos.", "Biological weathering: root wedging and organic acids."],
+    ], checks: [
+      ["What does geomorphology study?", "¿Qué estudia la geomorfología?", "The origin and evolution of landforms.", "El origen y la evolución del relieve."],
+      ["What is the lithosphere made of?", "¿De qué está hecha la litosfera?", "The crust and the upper mantle (rigid, broken into tectonic plates).", "La corteza y el manto superior (rígida, rota en placas)."],
+      ["Are endogenic forces constructive or destructive? Give 2 examples.", "¿Las endógenas son constructivas o destructivas? 2 ejemplos.", "Constructive: plate movement, volcanic activity, earthquakes.", "Constructivas: movimiento de placas, volcanes, terremotos."],
+      ["What drives exogenic processes?", "¿Qué mueve los procesos exógenos?", "Solar energy and gravity.", "La energía del sol y la gravedad."],
+      ["Name the 4 exogenic processes.", "Los 4 procesos exógenos.", "Weathering, erosion, transportation and deposition.", "Meteorización, erosión, transporte y depósito."],
+      ["Name 4 agents of change.", "4 agentes de cambio.", "Rivers, glaciers, wind and waves.", "Ríos, glaciares, viento y olas."],
+      ["Freeze-thaw is which type of weathering?", "La congelación y el deshielo, ¿qué meteorización es?", "Mechanical (physical) weathering.", "Mecánica (física)."],
+      ["Oxidation is which type of weathering?", "La oxidación, ¿qué meteorización es?", "Chemical weathering.", "Química."],
+      ["Root wedging is which type of weathering?", "Las raíces que parten la roca, ¿qué meteorización es?", "Biological weathering.", "Biológica."],
+    ] },
+    { id: "suelo", mod: "geo", en: "Soil Profile", es: "El perfil del suelo", topics: ["suelo"], facts: [
+      ["El suelo es una mezcla de roca triturada, materia orgánica en descomposición, aire y agua; tarda de cientos a miles de años en formarse.", "Soil is a mixture of crushed rock, decaying organic matter, air and water that takes hundreds to thousands of years to form."],
+      ["Se forma por meteorización: viento, agua, hielo y reacciones químicas rompen la roca madre (material parental) en partículas.", "It forms by weathering: wind, water, ice and chemical reactions break down solid bedrock (the parent material) into small mineral particles."],
+      ["Y por acumulación orgánica: bacterias y hongos descomponen plantas y animales muertos en humus, oscuro y lleno de nutrientes.", "And by organic accumulation: bacteria and fungi decompose dead plants and animals into dark, nutrient-rich humus."],
+      ["Los horizontes son las capas del perfil del suelo, una encima de otra.", "Soil horizons are the different layers in a soil profile, stacked on top of each other."],
+      ["Horizonte O (orgánico): hojas, plantas y animales en descomposición; lleno de nutrientes.", "Horizon O (organic layer): leaves, plants and dead animals breaking down; full of nutrients."],
+      ["Horizonte A (suelo superficial): oscuro y rico, con lombrices; aquí crecen las raíces.", "Horizon A (topsoil): dark and rich, with nutrients and tiny living things like worms; plant roots grow here."],
+      ["Horizonte B (subsuelo): menos materia orgánica, mucha arcilla y minerales lavados desde arriba; más claro y más duro.", "Horizon B (subsoil): less organic material, mostly clay and minerals washed down from above; lighter in color and harder."],
+      ["Horizonte C (material parental): pedazos de roca meteorizada, menos rotos.", "Horizon C (parent material): weathered rock pieces, less broken down; the soil forms from it."],
+      ["Horizonte R (roca madre): roca sólida y sin romper, la base de todo.", "Horizon R (bedrock): solid, hard, unbroken rock; the foundation under all the other layers."],
+      ["El suelo sostiene la vida, filtra el agua subterránea y recicla nutrientes.", "Soil supports life, filters groundwater and recycles nutrients."],
+      ["Conservación: arado en curvas de nivel (frena el agua), rotación de cultivos (no gasta los nutrientes) y cortinas rompevientos (árboles que frenan el viento).", "Conservation: contour plowing (ridges stop rainwater from washing topsoil away), crop rotation (the soil isn't stripped of nutrients) and windbreaks (trees that block strong winds)."],
+    ], checks: [
+      ["What is soil made of?", "¿De qué está hecho el suelo?", "Crushed rock, decaying organic matter, air and water.", "Roca triturada, materia orgánica en descomposición, aire y agua."],
+      ["What is humus?", "¿Qué es el humus?", "Dark, nutrient-rich organic material made when bacteria and fungi decompose dead plants and animals.", "Materia orgánica oscura y rica que forman bacterias y hongos al descomponer."],
+      ["Which horizon is the topsoil, where roots grow?", "¿Qué horizonte es el suelo superficial, donde crecen las raíces?", "Horizon A.", "El horizonte A."],
+      ["Which horizon is mostly clay and minerals washed down from above?", "¿Qué horizonte tiene arcilla y minerales lavados desde arriba?", "Horizon B (subsoil).", "El horizonte B (subsuelo)."],
+      ["Which horizon is the parent material?", "¿Qué horizonte es el material parental?", "Horizon C (weathered rock pieces).", "El horizonte C (pedazos de roca meteorizada)."],
+      ["Which horizon is solid, unbroken bedrock?", "¿Qué horizonte es roca sólida sin romper?", "Horizon R.", "El horizonte R."],
+      ["Order the soil horizons from top to bottom.", "Ordena los horizontes de arriba abajo.", "O, A, B, C, R.", "O, A, B, C, R."],
+      ["Explain two soil conservation practices.", "Explica 2 prácticas de conservación del suelo.", "Contour plowing: plowing along the curves of a slope, so the ridges stop rainwater from washing topsoil away. Crop rotation: changing the crop each season, so the soil isn't stripped of nutrients.", "Arado en curvas de nivel: los surcos frenan el agua. Rotación de cultivos: cambiar el cultivo para no gastar los nutrientes."],
+      ["Name 3 reasons soil is important.", "3 razones por las que el suelo es importante.", "It supports life, filters groundwater and recycles nutrients.", "Sostiene la vida, filtra el agua subterránea y recicla nutrientes."],
+    ] },
+    { id: "rocas", mod: "geo", en: "Minerals and Rocks", es: "Minerales y rocas", topics: ["minerales", "propiedades", "rocas"], facts: [
+      ["Los minerales son los bloques naturales y sin vida que forman todas las rocas.", "Minerals are the natural, non-living building blocks that make up every rock on Earth."],
+      ["Para ser mineral: natural, inorgánico, sólido, composición química definida y estructura cristalina.", "To count as a mineral: naturally occurring, inorganic, solid, definite chemical composition and crystal structure."],
+      ["Raya (streak): el color del polvo que deja en una porcelana; puede ser distinto del color de afuera.", "Streak: the color of the powder left on a porcelain tile, which can be different from the mineral's outside color."],
+      ["Brillo (luster): cómo refleja la luz: metálico o no metálico (vítreo, opaco, ceroso).", "Luster: the way light reflects off the mineral: metallic, or non-metallic like glassy, dull or waxy."],
+      ["Dureza: de 1 (talco, el más blando) a 10 (diamante, el más duro) en la escala de Mohs.", "Hardness: from 1 (softest, talc) to 10 (hardest, diamond) on the Mohs scale, using scratch tests."],
+      ["Exfoliación: se parte liso en planos paralelos. Fractura: se rompe con bordes irregulares.", "Cleavage: splits smoothly along flat, parallel planes. Fracture: snaps with jagged, irregular edges."],
+      ["Las rocas son mezclas sólidas de uno o más minerales: ígneas, sedimentarias y metamórficas.", "Rocks are solid mixtures of one or more minerals: igneous, sedimentary and metamorphic."],
+      ["Ígnea: el material fundido se enfría. Intrusiva: lento bajo tierra, cristales grandes (granito). Extrusiva: rápido en la superficie, cristales pequeños o vidrio (basalto, obsidiana).", "Igneous: molten material cools and solidifies. Intrusive: slowly underground, large crystals (granite). Extrusive: quickly on the surface, tiny crystals or glass (basalt, obsidian)."],
+      ["Sedimentaria: los sedimentos se apilan, se compactan y se cementan. Es la única que guarda fósiles.", "Sedimentary: sediments pile up, squeeze together (compaction) and glue together (cementation). The only rock family that preserves fossils."],
+      ["Metamórfica: el calor y la presión transforman una roca sin derretirla. La caliza se vuelve mármol.", "Metamorphic: extreme heat and pressure transform an existing rock without melting it. Limestone turns into marble."],
+      ["Granito: cuarzo, feldespato y mica, dureza 6–7. Caliza: carbonato de calcio de conchas, para el concreto. Arenisca: granos de arena, porosa.", "Granite: quartz, feldspar and mica, hardness 6–7. Limestone: calcium carbonate from shells, used in concrete. Sandstone: sand-sized grains, porous."],
+    ], checks: [
+      ["Name the 5 characteristics a substance needs to be a mineral.", "Las 5 características para ser mineral.", "Naturally occurring, inorganic, solid, definite chemical composition and crystal structure.", "Natural, inorgánico, sólido, composición química definida y estructura cristalina."],
+      ["What is streak?", "¿Qué es la raya (streak)?", "The color of the powder a mineral leaves on a porcelain tile.", "El color del polvo que deja en una porcelana."],
+      ["What is the Mohs scale?", "¿Qué es la escala de Mohs?", "A hardness scale from 1 (talc) to 10 (diamond).", "Una escala de dureza de 1 (talco) a 10 (diamante)."],
+      ["What is the difference between cleavage and fracture?", "Diferencia entre exfoliación y fractura.", "Cleavage splits smoothly along flat planes, while fracture breaks with jagged edges.", "La exfoliación se parte lisa; la fractura, con bordes irregulares."],
+      ["Which rock family is the only one that preserves fossils?", "¿Qué roca es la única que guarda fósiles?", "Sedimentary rocks.", "La sedimentaria."],
+      ["Why does granite have large crystals?", "¿Por qué el granito tiene cristales grandes?", "Because it is intrusive: the magma cooled slowly underground.", "Porque es intrusiva: el magma se enfrió lento bajo tierra."],
+      ["Limestone turns into marble. What type of rock is marble, and how does it form?", "La caliza se vuelve mármol. ¿Qué roca es y cómo se forma?", "Metamorphic: heat and pressure transform it without melting it.", "Metamórfica: calor y presión la transforman sin derretirla."],
+      ["What are compaction and cementation?", "¿Qué son compactación y cementación?", "Sediment layers squeeze together and glue together to make sedimentary rock.", "Las capas de sedimento se aprietan y se pegan: así se forma la roca sedimentaria."],
+    ] },
+    { id: "teoria", mod: "cell", en: "Development of Cell Theory", es: "La teoría celular y sus científicos", topics: ["teoria"], facts: [
+      ["La teoría celular dice: todos los seres vivos están hechos de células, la célula es la unidad básica de la vida y toda célula viene de otra.", "Cell theory: all living organisms are made of cells, cells are the basic units of life, and new cells come from existing cells."],
+      ["Postulado 1: todos los seres vivos están hechos de una o más células.", "Postulate 1: All living organisms are made of one or more cells."],
+      ["Postulado 2: la célula es la unidad básica de estructura y función de los seres vivos.", "Postulate 2: The cell is the basic unit of structure and function in living things."],
+      ["Postulado 3: todas las células vienen de células que ya existían.", "Postulate 3: All cells arise from pre-existing cells."],
+      ["Es importante porque es la base de la biología, explica el crecimiento y la reproducción y ayuda a entender enfermedades y medicinas.", "It is important because it is the foundation of modern biology, explains growth and reproduction, and helps us understand diseases and medicine."],
+      ["Robert Hooke (1665), inglés: vio corcho con un microscopio compuesto y usó por primera vez la palabra «célula» (libro Micrographia).", "Robert Hooke (1665), English: observed cork with a compound microscope and first used the term \"cell\" (book: Micrographia)."],
+      ["Anton van Leeuwenhoek (1674): mejoró los lentes y fue el primero en ver bacterias y protozoos vivos; los llamó «animálculos».", "Antonie van Leeuwenhoek (1674): improved microscope lenses and was the first to see living bacteria and protozoa; he called them \"animalcules\"."],
+      ["Matthias Schleiden (1838), botánico alemán: todas las plantas están hechas de células.", "Matthias Schleiden (1838), German botanist: all plants are made of cells."],
+      ["Theodor Schwann (1839), zoólogo alemán: todos los animales están hechos de células.", "Theodor Schwann (1839), German zoologist: all animals are made of cells."],
+      ["Rudolf Virchow (1855), médico alemán: las células nuevas vienen de otras células, «Omnis cellula e cellula». Completó la teoría.", "Rudolf Virchow (1855), German physician: new cells come from existing cells, \"Omnis cellula e cellula\". He completed the modern cell theory."],
+    ], checks: [
+      ["Name the 3 postulates of the cell theory.", "Los 3 postulados de la teoría celular.", "1. All living things are made of one or more cells. 2. The cell is the basic unit of structure and function. 3. All cells come from pre-existing cells.", "1. Todo ser vivo está hecho de células. 2. La célula es la unidad básica. 3. Toda célula viene de otra."],
+      ["Who first used the word \"cell\", and what did he observe?", "¿Quién usó primero la palabra «célula» y qué vio?", "Robert Hooke (1665), observing cork.", "Robert Hooke (1665), viendo corcho."],
+      ["Who first saw living bacteria and called them \"animalcules\"?", "¿Quién vio bacterias vivas y las llamó «animálculos»?", "Antonie van Leeuwenhoek (1674).", "Anton van Leeuwenhoek (1674)."],
+      ["What did Schleiden conclude?", "¿Qué concluyó Schleiden?", "All plants are made of cells (1838).", "Todas las plantas están hechas de células (1838)."],
+      ["What did Schwann conclude?", "¿Qué concluyó Schwann?", "All animals are made of cells (1839).", "Todos los animales están hechos de células (1839)."],
+      ["Who said \"Omnis cellula e cellula\", and what does it mean?", "¿Quién dijo «Omnis cellula e cellula» y qué significa?", "Rudolf Virchow (1855): all cells come from existing cells.", "Rudolf Virchow (1855): toda célula viene de otra célula."],
+      ["Put the scientists in order: Schwann, Hooke, Virchow, Leeuwenhoek, Schleiden.", "Ordena a los científicos por año.", "Hooke 1665, Leeuwenhoek 1674, Schleiden 1838, Schwann 1839, Virchow 1855.", "Hooke 1665, Leeuwenhoek 1674, Schleiden 1838, Schwann 1839, Virchow 1855."],
+      ["Why is the cell theory important?", "¿Por qué es importante la teoría celular?", "It is the foundation of biology, explains growth and reproduction, and helps us understand diseases and medicine.", "Es la base de la biología, explica el crecimiento y la reproducción, y ayuda con enfermedades y medicinas."],
+    ] },
+    { id: "organelos", mod: "cell", en: "Cell Organelles", es: "Los organelos de la célula", topics: ["organelos", "organelos2", "tipos", "niveles"], facts: [
+      ["La célula es la unidad básica y fundamental de la vida.", "The cell is the basic and fundamental unit of life."],
+      ["Procariota: sin núcleo definido; su material genético está disperso en el citoplasma. Eucariota: con núcleo definido.", "Prokaryotic: lacks a defined nucleus; its genetic material is dispersed in the cytoplasm. Eukaryotic: has a defined nucleus."],
+      ["Vegetal: pared de celulosa, cloroplastos y vacuolas. Animal: membrana, puede tener flagelos. Protista: puede tener pared, sin tejidos. Hongo: pared de quitina, heterótrofo.", "Plant: cellulose cell wall, chloroplasts and vacuoles. Animal: cell membrane, may have flagella. Protist: can have a cell wall, no differentiated tissues. Fungal: chitin cell wall, heterotrophs."],
+      ["Membrana celular: rodea la célula y es una barrera selectiva: regula qué entra y qué sale.", "Cell membrane: surrounds the cell and is a selective barrier that regulates the passage of substances (nutrients and waste)."],
+      ["Núcleo: guarda el ADN y controla la célula; adentro, el nucléolo forma los ribosomas.", "Nucleus: houses and protects the DNA and controls gene expression; its nucleolus makes ribosomes."],
+      ["Citoplasma: gel con agua, sales y proteínas entre la membrana y el núcleo; ahí ocurren las reacciones.", "Cytoplasm: a gel-like matrix of water, salts and proteins between the membrane and the nucleus, where biochemical reactions happen."],
+      ["Ribosomas: fabrican proteínas con la información del ARN mensajero; están en el citoplasma y en el retículo rugoso.", "Ribosomes: synthesize proteins using messenger RNA (mRNA); found in the cytoplasm and on the rough ER."],
+      ["Retículo rugoso: con ribosomas, fabrica y modifica proteínas. Retículo liso: fabrica lípidos y desintoxica.", "Rough ER: studded with ribosomes, makes and modifies proteins. Smooth ER: makes lipids, metabolizes carbohydrates and detoxifies."],
+      ["Aparato de Golgi: sacos planos (cisternas) que empacan proteínas y lípidos en vesículas: el «centro de envíos».", "Golgi apparatus: flattened sacs (cisternae) that process and package proteins and lipids into vesicles: the cell's \"shipping center\"."],
+      ["Mitocondria: doble membrana; produce energía (ATP) por respiración celular. Está en células animales y vegetales.", "Mitochondria: double membrane; produce energy (ATP) through cellular respiration. Found in animal and plant cells."],
+      ["Cloroplastos: solo en plantas; hacen fotosíntesis con dióxido de carbono y agua, fabrican glucosa y liberan oxígeno.", "Chloroplasts: only in plants and photosynthetic organisms; photosynthesis uses carbon dioxide and water to make glucose and release oxygen."],
+      ["Lisosomas: enzimas digestivas que rompen desechos. Peroxisomas: degradan el peróxido de hidrógeno y sustancias tóxicas.", "Lysosomes: digestive enzymes that break down waste. Peroxisomes: break down hydrogen peroxide and toxic compounds."],
+      ["Citoesqueleto: filamentos de proteína (microtúbulos, microfilamentos y filamentos intermedios) que dan forma, sostén y movimiento.", "Cytoskeleton: protein filaments (microtubules, microfilaments and intermediate filaments) that give support, shape and movement."],
+      ["Flagelos (largos) y cilios (cortos): para moverse; microtúbulos en patrón 9+2 (como el espermatozoide).", "Flagella (long) and cilia (short): structures for movement made of microtubules in a 9+2 pattern (sperm motility)."],
+      ["Vacuolas: guardan agua, nutrientes y desechos, y mantienen la presión de turgencia. Vesículas: transportan materiales.", "Vacuoles: store water, nutrients and waste, and regulate turgor pressure. Vesicles: transport materials between organelles."],
+    ], checks: [
+      ["What is the difference between prokaryotic and eukaryotic cells?", "Diferencia entre procariota y eucariota.", "Prokaryotic cells lack a defined nucleus, while eukaryotic cells have one.", "La procariota no tiene núcleo definido; la eucariota sí."],
+      ["What is the plant cell wall made of? And the fungal cell wall?", "¿De qué es la pared vegetal? ¿Y la de los hongos?", "Plant: cellulose. Fungi: chitin.", "Planta: celulosa. Hongo: quitina."],
+      ["Which organelle is a selective barrier?", "¿Qué organelo es una barrera selectiva?", "The cell membrane.", "La membrana celular."],
+      ["Which organelle makes proteins?", "¿Qué organelo fabrica proteínas?", "The ribosome (using mRNA).", "El ribosoma (con el ARN mensajero)."],
+      ["What is the difference between the rough and the smooth ER?", "Diferencia entre retículo rugoso y liso.", "The rough ER has ribosomes and makes proteins, while the smooth ER makes lipids and detoxifies.", "El rugoso tiene ribosomas y hace proteínas; el liso hace lípidos y desintoxica."],
+      ["Which organelle is the \"shipping center\" of the cell?", "¿Cuál es el «centro de envíos» de la célula?", "The Golgi apparatus.", "El aparato de Golgi."],
+      ["Which organelle produces ATP through cellular respiration?", "¿Qué organelo produce ATP?", "The mitochondria.", "La mitocondria."],
+      ["What do chloroplasts make and release?", "¿Qué fabrican y liberan los cloroplastos?", "They make glucose by photosynthesis and release oxygen.", "Fabrican glucosa con la fotosíntesis y liberan oxígeno."],
+      ["What do lysosomes do?", "¿Qué hacen los lisosomas?", "They use digestive enzymes to break down waste and unwanted materials.", "Rompen desechos con enzimas digestivas."],
+      ["What pattern do the microtubules of flagella and cilia have?", "¿Qué patrón tienen los microtúbulos de flagelos y cilios?", "9+2.", "9+2."],
+    ] },
+    { id: "reproduccion", mod: "cell", en: "Reproduction: Asexual vs. Sexual", es: "Reproducción asexual y sexual", topics: ["reproduccion", "sexual"], facts: [
+      ["Gen: un pedazo de ADN que lleva información. Clon: una copia. Variación genética: diferencias de rasgos entre organismos.", "Gene: a piece of DNA that carries information. Clone: a copy. Genetic variation: differences in traits from one organism to another."],
+      ["Asexual: 1 padre → copia genética 100% idéntica, como una fotocopiadora. Ejemplos: bacterias, hidra, tubérculos de papa.", "Asexual: 1 parent → 100% genetic copy, like a photocopier. Examples: bacteria, hydra, potato tubers."],
+      ["Fisión binaria (bacterias): una célula copia su ADN y se divide por la mitad en dos células idénticas.", "Binary fission (bacteria): a single-celled organism replicates its DNA and divides evenly into two identical daughter cells."],
+      ["Gemación (levadura, hidra): un individuo nuevo crece como un brote del cuerpo del padre y luego se separa.", "Budding (yeast, hydra): a new individual grows out of the parent's body as a bud and eventually detaches."],
+      ["Fragmentación (estrella de mar): el padre se rompe en pedazos y cada uno regenera lo que le falta.", "Fragmentation (sea stars): the parent breaks into pieces and each fragment regenerates its missing tissues."],
+      ["Esporas (moho del pan): células con pared protectora que viajan por aire o agua y germinan cuando hay buenas condiciones.", "Spores (bread mold): single-celled units with protective walls that travel through air or water and germinate when conditions are favorable."],
+      ["Sexual: 2 padres → mezcla única de genes, como barajar un mazo de cartas. Ejemplos: humanos, gatos, plantas con flor.", "Sexual: 2 parents → a unique mix of genes, like shuffling a deck of cards. Examples: humans, cats, flowering plants."],
+      ["Comparación: asexual = 1 padre, sin variación, rápida. Sexual = 2 padres, con variación, más lenta.", "Compare: asexual = 1 parent, no variation, fast. Sexual = 2 parents, variation, slower."],
+      ["La asexual es buena en ambientes estables: es rápida, eficiente y no necesita pareja; los hijos idénticos están bien adaptados.", "Asexual is good when the environment is stable: it is fast and efficient, doesn't need a mate, and identical offspring will do well."],
+      ["La sexual es mejor en ambientes cambiantes: la variación hace que algunos sobrevivan.", "Sexual is better for a changing environment: variation helps some survive."],
+    ], checks: [
+      ["Name the 4 mechanisms of asexual reproduction, with one example each.", "Los 4 mecanismos asexuales con un ejemplo.", "Binary fission (bacteria), budding (yeast, hydra), fragmentation (sea stars) and spores (bread mold).", "Fisión binaria (bacterias), gemación (levadura, hidra), fragmentación (estrella de mar) y esporas (moho del pan)."],
+      ["A sea star breaks, and each piece grows into a new sea star. What is it?", "La estrella de mar se rompe y cada pedazo crece. ¿Qué es?", "Fragmentation.", "Fragmentación."],
+      ["A new hydra grows out of its parent and then detaches. What is it?", "Una hidra nueva brota del padre y se separa. ¿Qué es?", "Budding.", "Gemación."],
+      ["How does bread mold reproduce?", "¿Cómo se reproduce el moho del pan?", "By spores.", "Por esporas."],
+      ["What is a clone?", "¿Qué es un clon?", "A copy, identical to the parent.", "Una copia idéntica al padre."],
+      ["Which type is better when the environment stays the same? Why?", "¿Cuál es mejor si el ambiente no cambia? ¿Por qué?", "Asexual, because it is fast, needs no mate, and identical offspring will do well.", "La asexual: es rápida, no necesita pareja y los hijos idénticos estarán bien."],
+      ["Which type is better when the environment keeps changing? Why?", "¿Cuál es mejor si el ambiente cambia? ¿Por qué?", "Sexual, because variation helps some offspring survive.", "La sexual: la variación ayuda a que algunos sobrevivan."],
+      ["Compare asexual and sexual reproduction: parents, variation and speed.", "Compara: padres, variación y velocidad.", "Asexual: 1 parent, no variation, fast. Sexual: 2 parents, variation, slower.", "Asexual: 1 padre, sin variación, rápida. Sexual: 2 padres, con variación, más lenta."],
+    ] },
+    { id: "microbios", mod: "cell", en: "Microorganisms: helpers and harmers", es: "Microorganismos: ayudantes y dañinos", topics: ["microbios", "virus", "papel", "comparacion"], facts: [
+      ["Descomponedores = recicladores de nutrientes: rompen plantas y animales muertos y devuelven nutrientes al suelo y al agua (carbono, nitrógeno y fósforo).", "Decomposers = nutrient recyclers: they break down dead plants and animals and return nutrients to soil and water (carbon, nitrogen and phosphorus)."],
+      ["Fijación de nitrógeno: bacterias convierten el nitrógeno del aire (N₂) en compuestos que las raíces absorben.", "Nitrogen fixation: special bacteria change nitrogen gas (N₂) into nitrogen compounds that roots can absorb."],
+      ["Las cianobacterias y el fitoplancton producen más del 50% del oxígeno de la Tierra.", "Cyanobacteria and phytoplankton produce over 50% of Earth's oxygen."],
+      ["Simbiosis: hongos micorrízicos ayudan a las raíces; los líquenes son hongo + alga. Biocontrol: microbios que controlan plagas sin químicos.", "Symbiosis: mycorrhizal fungi help roots; lichens pair fungi with algae. Biocontrol: living organisms that control pests without chemical pesticides."],
+      ["En tu cuerpo viven billones de microbios: ayudan a digerir, fabrican vitamina K y bloquean gérmenes.", "Trillions of helpful microbes live on your skin and in your gut: they digest food, make vitamin K and block harmful germs."],
+      ["Fermentación: pan, queso y yogur. La levadura hace subir la masa. El moho Penicillium dio la penicilina.", "Fermentation makes bread, cheese and yogurt. Yeast makes dough rise. Penicillium mold gave us penicillin."],
+      ["Patógeno: organismo que causa enfermedad. Bacterias: faringitis (strep throat), tétano, salmonela, cólera, neumonía.", "Pathogen: a disease-causing organism. Bacterial diseases: strep throat, staph, tetanus, diphtheria, salmonella, cholera and pneumonia."],
+      ["Parásito: vive en un huésped y lo daña. Plasmodium (protista) causa la malaria; el mosquito es el vector que lo lleva.", "Parasite: lives in or on a host and harms it. Plasmodium (a protist) causes malaria; mosquitoes are the vector that carries it."],
+      ["Hongos dañinos: pie de atleta, tiña y candidiasis; también dañan cultivos.", "Harmful fungi: athlete's foot, ringworm, thrush and yeast infections; they also damage crops."],
+      ["Virus: ADN o ARN dentro de una cápside de proteína. No son células: sin huésped no hay copias.", "Virus: DNA or RNA inside a protein coat called a capsid. Viruses are not cells: no host = no copies."],
+      ["Ciclo lítico: 1 se pega, 2 inyecta, 3 ensambla copias, 4 lisis (la célula revienta y salen virus nuevos).", "Lytic cycle: 1 attach, 2 inject, 3 assemble, 4 lysis (the host cell bursts open, releasing new viruses)."],
+      ["Ciclo lisogénico: el ADN viral se une al cromosoma del huésped y se copia cada vez que la célula se divide; un detonante lo pasa al lítico.", "Lysogenic cycle: viral DNA joins the host chromosome and is copied whenever the cell divides; a trigger can switch it to the lytic cycle."],
+      ["Enfermedades virales: resfriado, gripe, COVID-19, varicela y VIH (ataca las células T CD4).", "Viral diseases: common cold, influenza, COVID-19, chickenpox and HIV (it targets CD4 helper T cells)."],
+      ["Prevención: higiene, control de vectores (quitar el agua estancada) y vacunas (anticuerpos y células de memoria; inmunidad de rebaño).", "Prevention: hygiene, vector control (remove standing water) and vaccines (antibodies and memory cells; herd immunity)."],
+      ["Tratamiento: antibióticos contra bacterias (NO contra virus), antivirales contra virus y antifúngicos contra hongos.", "Treatment: antibiotics target bacteria (not viruses), antivirals block virus replication and antifungals treat fungal infections."],
+    ], checks: [
+      ["What do decomposers do?", "¿Qué hacen los descomponedores?", "They break down dead organisms and return nutrients to the soil and water.", "Descomponen lo muerto y devuelven nutrientes al suelo y al agua."],
+      ["What is nitrogen fixation?", "¿Qué es la fijación de nitrógeno?", "Bacteria change nitrogen gas (N₂) into compounds that plants can absorb.", "Bacterias convierten el N₂ del aire en compuestos para las plantas."],
+      ["Name 3 ways microbes help human health.", "3 formas en que los microbios ayudan a tu salud.", "They help digest food, make vitamin K and block harmful germs.", "Ayudan a digerir, fabrican vitamina K y bloquean gérmenes."],
+      ["What is a pathogen?", "¿Qué es un patógeno?", "A disease-causing organism.", "Un organismo que causa enfermedad."],
+      ["What causes malaria, and what is the vector?", "¿Qué causa la malaria y cuál es el vector?", "Plasmodium (a protist); the mosquito is the vector.", "Plasmodium (un protista); el mosquito es el vector."],
+      ["Name the 4 steps of the lytic cycle.", "Los 4 pasos del ciclo lítico.", "Attach, inject, assemble and lysis (the cell bursts).", "Se pega, inyecta, ensambla y lisis (la célula revienta)."],
+      ["What happens in the lysogenic cycle?", "¿Qué pasa en el ciclo lisogénico?", "Viral DNA joins the host chromosome and is copied when the cell divides, until a trigger activates it.", "El ADN viral se une al cromosoma y se copia con la célula hasta que un detonante lo activa."],
+      ["Why can't antibiotics cure the flu?", "¿Por qué los antibióticos no curan la gripe?", "Because antibiotics target bacteria, and the flu is caused by a virus.", "Porque los antibióticos atacan bacterias y la gripe es un virus."],
+      ["How do vaccines work?", "¿Cómo funcionan las vacunas?", "They show the immune system a safe form of a germ, so the body makes antibodies and memory cells.", "Muestran un germen seguro y el cuerpo fabrica anticuerpos y células de memoria."],
+      ["Explain the role of microorganisms in ecosystems and in human health.", "El papel de los microorganismos en los ecosistemas y en la salud.", "Ecosystems: decomposers recycle nutrients, bacteria fix nitrogen and phytoplankton make oxygen. Health: gut microbes digest food and make vitamin K, and penicillin comes from a mold; but some are pathogens.", "Ecosistemas: descomponen, fijan nitrógeno y producen oxígeno. Salud: digestión, vitamina K y penicilina; algunos causan enfermedades."],
+    ] },
+  ];
+  const PROFE_BY = {};
+  PROFE.forEach((p) => { PROFE_BY[p.id] = p; });
+  const profeOf = (tid) => PROFE.filter((p) => p.topics.includes(tid));
+  // Para el tutor: las palabras de las diapositivas de los temas de la pregunta.
+  const profeTxt = (list) => list.length ? ["Diapositivas de clase del profesor (usa sus mismas palabras en inglés):", ...list.flatMap((p) => [`### ${p.en}`, ...p.facts.map((f) => "- " + f[1])])].join("\n") : "";
+  const pfRec = (id) => (S.profe || {})[id] || {};
+  let PF = null;
+  // Preguntas: las que no sabías primero; en «relámpago», mezcla de las 8 presentaciones.
+  function startProfeCheck(id) {
+    const ps = id === "all" ? PROFE : [PROFE_BY[id]];
+    const known = (p, k) => (pfRec(p.id).known || {})[k] === 1;
+    let qs = ps.flatMap((p) => p.checks.map((c, k) => ({ p, k })));
+    qs = shuffle(qs).sort((a, b) => Number(known(a.p, a.k)) - Number(known(b.p, b.k)));
+    if (id === "all") qs = qs.slice(0, 12);
+    PF = { id, qs, i: 0, reveal: false, ok: 0, miss: [] };
+  }
+  function renderProfeList(v) {
+    $("#crumb").innerHTML = `<b>Diapositivas de tu profe</b> · <span class="mono">${PROFE.length}</span>`;
+    const card = (p) => { const r = pfRec(p.id); return `<a class="card wrow" href="#profe-${p.id}"><div class="row-wrap" style="justify-content:space-between"><span class="kicker">${EMOJI[p.mod]} ${esc(MOD[p.mod].es)}</span>${r.best !== undefined ? `<span class="chip mono ${r.best >= 80 ? "ok" : ""}">${r.best >= 80 ? "✓ " : ""}${r.best}%</span>` : `<span class="chip">${p.checks.length} preguntas</span>`}</div>
+      <b class="wq-q">${esc(p.en)}</b><span class="small muted">${esc(p.es)} · ${p.facts.length} ideas</span></a>`; };
+    v.innerHTML = `<div><div class="kicker">📑 Diapositivas de tu profe</div><h1 class="title">Lo que vieron en clase, con sus palabras</h1>
+        <p class="muted" style="margin-top:.4rem">Las 8 presentaciones de clase, en inglés y en español. El examen usa estas palabras: léelas, escúchalas y prueba si te las sabes.</p></div>
+      <a class="btn primary block" href="#relampago">⚡ Repaso relámpago · 12 preguntas de las 8 presentaciones</a>
+      ${["geo", "cell"].map((m) => `<div class="sec-title">${EMOJI[m]} ${esc(MOD[m].es)}</div><div class="grid2">${PROFE.filter((p) => p.mod === m).map(card).join("")}</div>`).join("")}`;
+  }
+  function renderProfe(v, p) {
+    if (PF && PF.id === p.id) return renderProfeCheck(v);
+    const r = pfRec(p.id);
+    $("#crumb").innerHTML = `<b>Diapositivas</b> · ${esc(p.en)}`;
+    const rel = p.topics.map((id) => TOPIC[id]).filter((t) => t && topicOn(t));
+    v.innerHTML = `<div><div class="kicker">📑 ${EMOJI[p.mod]} ${esc(MOD[p.mod].es)} · diapositivas de clase</div><h1 class="title">${esc(p.en)}</h1><p class="muted" style="margin-top:.3rem">${esc(p.es)}</p></div>
+      <div class="row-wrap"><button type="button" class="pill primary" id="pf-check">❓ Pregúntame (${p.checks.length})</button>${TTS ? `<button type="button" class="pill" id="pf-play" aria-pressed="false">🔊 Escuchar</button>` : ""}
+        ${r.best !== undefined ? `<span class="chip mono ${r.best >= 80 ? "ok" : ""}">Tu mejor: ${r.best}%</span>` : ""}</div>
+      <ol class="pf-facts">${p.facts.map((f, k) => `<li data-f="${k}">${bl(f)}</li>`).join("")}</ol>
+      ${rel.length ? `<div><div class="kicker" style="margin-bottom:.4rem">Estúdialo en la app</div><div class="row-wrap">${rel.map((t) => `<a class="pill" href="#t-${t.id}">${esc(t.es)}</a>`).join("")}</div></div>` : ""}
+      <div class="row-wrap"><a class="pill" href="#profe">← Las 8 presentaciones</a><a class="pill" href="#relampago">⚡ Repaso relámpago</a></div>`;
+    $("#pf-check", v).addEventListener("click", () => { startProfeCheck(p.id); render(); window.scrollTo(0, 0); });
+    const play = $("#pf-play", v);
+    if (play) {
+      // Un solo botón: Escuchar ↔ Detener.
+      const idle = () => { play.textContent = "🔊 Escuchar"; play.setAttribute("aria-pressed", "false"); $$(".pf-facts li").forEach((li) => li.classList.remove("now")); };
+      play.addEventListener("click", () => {
+        if (play.getAttribute("aria-pressed") === "true") { stopSpeech(); idle(); return; }
+        play.textContent = "■ Detener"; play.setAttribute("aria-pressed", "true");
+        speaking = true;
+        TTS.speak(p.facts.flatMap((f, k) => langLines(f, `p${k}`))).catch(() => {}).finally(() => { speaking = false; if (play.isConnected) idle(); });
+      });
+    }
+  }
+  function renderProfeCheck(v) {
+    const q = PF.qs[PF.i];
+    if (!q) return renderProfeDone(v);
+    const c = q.p.checks[q.k];
+    $("#crumb").innerHTML = `<b>${PF.id === "all" ? "Repaso relámpago" : "Pregúntame"}</b> · <span class="mono">${PF.i + 1}/${PF.qs.length}</span>`;
+    $("#ptop").style.width = `${Math.round((100 * PF.i) / PF.qs.length)}%`;
+    v.innerHTML = `<article class="qcard"><div class="kicker">📑 ${esc(q.p.en)}</div><p class="q">${esc(c[0])}<span class="es small" style="display:block;font-family:var(--font-body);font-weight:400;color:var(--muted);margin-top:.35rem">${esc(c[1])}</span></p>
+        ${PF.reveal ? `<div class="pf-ans" role="status"><b>${esc(c[2])}</b><span class="small muted">${esc(c[3])}</span></div>` : `<p class="small muted">Dila en voz alta o en tu mente, en inglés. Luego mira la respuesta.</p>`}</article>
+      ${PF.reveal ? `<div class="two"><button type="button" class="btn" id="pf-no">✗ Repasar</button><button type="button" class="btn primary" id="pf-yes">✓ La sabía</button></div><p class="kbd-hint"><kbd>1</kbd> repasar · <kbd>2</kbd> la sabía</p>`
+        : `<button type="button" class="btn primary block" id="pf-show">Ver la respuesta</button><p class="kbd-hint"><kbd>Enter</kbd> ver la respuesta</p>`}`;
+    const sh = $("#pf-show", v); if (sh) sh.addEventListener("click", () => { PF.reveal = true; render(); });
+    const mark = (ok) => {
+      S.profe ||= {};
+      const r = (S.profe[q.p.id] ||= {}); (r.known ||= {})[q.k] = ok ? 1 : 0;
+      if (ok) PF.ok++; else PF.miss.push(q);
+      S.days[dayKey()] = (S.days[dayKey()] || 0) + 1;
+      PF.i++; PF.reveal = false; save(); updateRing(); render(); window.scrollTo(0, 0);
+    };
+    const no = $("#pf-no", v); if (no) no.addEventListener("click", () => mark(false));
+    const yes = $("#pf-yes", v); if (yes) { yes.addEventListener("click", () => mark(true)); yes.focus(); }
+  }
+  function renderProfeDone(v) {
+    const pct = Math.round((100 * PF.ok) / Math.max(1, PF.qs.length));
+    if (!PF.saved && PF.id !== "all") { PF.saved = true; const r = (S.profe ||= {})[PF.id] ||= {}; r.best = Math.max(r.best || 0, pct); save(); }
+    const p = PROFE_BY[PF.id];
+    $("#crumb").innerHTML = `<b>${p ? "Pregúntame" : "Repaso relámpago"}</b> · listo`;
+    $("#ptop").style.width = "100%";
+    v.innerHTML = `<div class="hero" style="min-height:auto;padding:1.5rem 0"><div class="mascot">${MASCOT}</div>
+        <h1 class="hello">${pct >= 80 ? "¡Te lo sabes!" : "¡Bien! Repasa estas"}</h1>
+        <p class="hero-sub"><b class="mono">${PF.ok}/${PF.qs.length}</b> las sabías${p ? ` · ${esc(p.en)}` : " · de las 8 presentaciones"}</p></div>
+      ${PF.miss.length ? `<section class="card"><div class="kicker">Para repasar</div><ul class="pf-miss">${PF.miss.map((q) => { const c = q.p.checks[q.k]; return `<li><b>${esc(c[0])}</b><span>${esc(c[2])}</span><span class="small muted">${esc(c[3])}</span></li>`; }).join("")}</ul></section>` : ""}
+      <div class="row-wrap" style="justify-content:center"><button type="button" class="pill primary" id="pf-again">${p ? "Otra vez" : "Otras 12"}</button>${p ? `<button type="button" class="pill" id="pf-ideas">Ver las ideas</button>` : ""}<a class="pill" href="#profe">Las 8 presentaciones</a></div>`;
+    $("#pf-again", v).addEventListener("click", () => { startProfeCheck(PF.id); render(); window.scrollTo(0, 0); });
+    const ide = $("#pf-ideas", v); if (ide) ide.addEventListener("click", () => { PF = null; render(); window.scrollTo(0, 0); });
+  }
+  function renderRelampago(v) {
+    if (!PF || PF.id !== "all") startProfeCheck("all");
+    renderProfeCheck(v);
+  }
+
   /* ================= Identidad sobre notas ================= */
   function identityLine() {
     const today = dayKey();
@@ -5818,6 +6130,7 @@ ${text ? text.slice(0, 30000) : "(está en la foto adjunta)"}`;
       TTS = t; if (!t) return;
       t.onLine(({ id, line }) => {
         if (id && id[0] === "b") markBeat($("#view"), Number(id.slice(1)));
+        if (id && id[0] === "p") $$(".pf-facts li").forEach((li) => li.classList.toggle("now", li.dataset.f === id.slice(1)));
         if (id && id[0] === "g") { const l = (typeof line === "number" && LESSON_AUDIO[line]) || LESSON_AUDIO.find((x) => x.id === id); const o = $(".audio-only .now-line"); if (o && l) o.textContent = l.text; }
       });
       t.onState(({ state }) => { if (state === "idle") speaking = false; });

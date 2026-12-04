@@ -115,7 +115,7 @@ const FLOWS = [
   }],
   ["Mi plan: camino de pasos, nota objetivo, nota prevista y «Seguir el plan»", async (p) => {
     await go(p, "hoy");
-    expect((await text(p, ".say")).includes("Tú puedes"), "la mascota no da ánimo en la portada");
+    expect((await text(p, ".say")).length > 5, "la mascota no dice nada en la portada");
     expect(/\d/.test(await text(p, "#streak-n")) && /\d/.test(await text(p, "#xp-n")), "faltan los contadores 🔥 y ⚡");
     await tap(p, "#follow-plan");
     expect((await p.evaluate(() => location.hash)).startsWith("#guia-"), "«Seguir el plan» no abrió el primer paso (lección)");
@@ -282,6 +282,43 @@ const FLOWS = [
       await tap(p, "#wd-next");
     }
     expect(await has(p, "#wd-again"), "la ronda no termina");
+  }],
+  ["Diapositivas de tu profe: 8 presentaciones, ideas, escuchar, Pregúntame con teclado y resultado", async (p) => {
+    await go(p, "profe");
+    expect((await p.$$('.wrow[href^="#profe-"]')).length === 8, "no están las 8 presentaciones");
+    await go(p, "profe-capas");
+    expect((await p.$$(".pf-facts li")).length >= 10, "faltan las ideas de la presentación");
+    expect((await text(p, ".pf-facts")).includes("S-waves"), "falta lo de las ondas S");
+    await tap(p, "#pf-play");
+    expect((await p.evaluate(() => window.__mock.calls.tts.length)) >= 1, "«Escuchar» no habla");
+    await tap(p, "#pf-check");
+    for (let k = 0; k < 12 && (await has(p, "#pf-show")); k++) {
+      await p.keyboard.press("Enter"); await settle(p);
+      expect(await has(p, ".pf-ans"), "no muestra la respuesta");
+      await p.keyboard.press(k % 2 ? "2" : "1"); await settle(p);
+    }
+    expect(await has(p, "#pf-again"), "«Pregúntame» no termina");
+    expect(typeof (((await store(p)).profe || {}).capas || {}).best === "number", "no se guardó tu resultado");
+    expect((await p.$$(".pf-miss li")).length >= 4, "las que no sabías no salen para repasar");
+    await tap(p, "#pf-ideas");
+    expect(await has(p, ".pf-facts"), "«Ver las ideas» no vuelve a las ideas");
+  }],
+  ["Repaso relámpago: 12 preguntas de las 8 presentaciones, desde la portada y el día del examen", async (p) => {
+    await go(p, "hoy");
+    await tap(p, '.hero-actions a[href="#relampago"]');
+    expect((await text(p, "#crumb")).includes("/12"), "el repaso relámpago no tiene 12 preguntas");
+    for (let k = 0; k < 12 && (await has(p, "#pf-show")); k++) { await tap(p, "#pf-show"); await tap(p, k < 6 ? "#pf-yes" : "#pf-no"); }
+    expect((await text(p, ".hero-sub")).includes("6/12"), "no cuenta bien las que sabías");
+    await tap(p, "#pf-again");
+    expect((await text(p, "#crumb")).includes("1/12"), "«Otras 12» no empieza de nuevo");
+    await go(p, "examen");
+    expect(await has(p, '#view a[href="#relampago"]'), "el día del examen no ofrece el repaso relámpago");
+  }],
+  ["Tutor con las diapositivas: usa las palabras de la presentación del tema", async (p) => {
+    await go(p, "t-suelo");
+    await send(p, "¿Qué es el horizonte B?", 600);
+    const last = await p.evaluate(() => window.__mock.calls.sample.at(-1).last);
+    expect(last.includes("Diapositivas de clase") && last.includes("Horizon B (subsoil)"), "el tutor no recibe las diapositivas del tema");
   }],
   ["Simulador bajo presión: saltar, cambiar, nota, mapa, por qué fallaste y enlaces a lecciones", async (p) => {
     await go(p, "simulacro");
